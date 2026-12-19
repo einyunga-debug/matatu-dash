@@ -1,0 +1,6 @@
+{
+  "name": "Matatu Dash",
+  "description": "A vibrant, offline-ready 2D mobile-first endless runner where you drive a Kenyan matatu through busy Nairobi streets, picking up and dropping off passengers before their patience runs out.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

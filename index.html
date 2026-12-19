@@ -1,0 +1,3932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Matatu Dash</title>
+  <meta name="description" content="A vibrant, offline-ready 2D mobile-first endless runner where you drive a Kenyan matatu through busy Nairobi streets, picking up and dropping off passengers before their patience runs out." />
+  <meta property="og:title" content="Matatu Dash" />
+  <meta property="og:description" content="A vibrant, offline-ready 2D mobile-first endless runner where you drive a Kenyan matatu through busy Nairobi streets." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    /* =====================================================================
+       MATATU DASH — OFFLINE SELF-CONTAINED STYLES
+       Zero external fonts, images, or libraries.
+       ===================================================================== */
+    :root {
+      --bg-outer: #1a1715;
+      --bg-outer-2: #241e1a;
+      --surface: #1e2024;
+      --surface-elevated: #282b31;
+      --surface-border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --text-muted: #b6bdc8;
+      --yellow: #facc15;
+      --yellow-dark: #ca8a04;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --cyan: #06b6d4;
+      --orange: #f97316;
+      --font-display: "Arial Black", "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(250, 204, 21, 0.12), transparent 52%),
+        repeating-linear-gradient(
+          -45deg,
+          var(--bg-outer),
+          var(--bg-outer) 24px,
+          var(--bg-outer-2) 24px,
+          var(--bg-outer-2) 48px
+        );
+      color: var(--text);
+      font-family: var(--font-body);
+      touch-action: manipulation;
+    }
+
+    /* Centered portrait-first game viewport */
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      overflow: hidden;
+      background: #2d2f36;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    @media (min-width: 520px) {
+      #stage {
+        height: min(100dvh, 880px);
+        border-radius: 18px;
+      }
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Matatu geometric accent strip along top of cards */
+    .nganya-stripe {
+      height: 6px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -55deg,
+        var(--yellow) 0px,
+        var(--yellow) 16px,
+        var(--red) 16px,
+        var(--red) 28px,
+        var(--green) 28px,
+        var(--green) 40px,
+        #111827 40px,
+        #111827 48px
+      );
+      border-radius: 14px 14px 0 0;
+    }
+
+    /* =====================================================================
+       HUD (TOP OVERLAY DURING GAMEPLAY)
+       ===================================================================== */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: calc(var(--safe-top) + 8px) 10px 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #hud.hidden {
+      display: none;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(17, 20, 24, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px 8px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .hud-earnings {
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+      line-height: 1.05;
+    }
+
+    .hud-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--yellow);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-combo {
+      font-size: 11px;
+      font-weight: 800;
+      color: #111827;
+      background: var(--yellow);
+      border-radius: 6px;
+      padding: 1px 5px;
+      display: inline-block;
+      margin-top: 2px;
+      width: fit-content;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .hud-combo.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .hud-meters {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .fuel-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fuel-track {
+      position: relative;
+      flex: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .fuel-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), #84cc16);
+      border-radius: 99px;
+      transform-origin: left center;
+      transition: background-color 0.2s ease;
+    }
+
+    .fuel-fill.warn {
+      background: linear-gradient(90deg, var(--orange), var(--yellow));
+    }
+
+    .fuel-fill.crit {
+      background: linear-gradient(90deg, var(--red-dark), var(--red));
+    }
+
+    .fuel-pct {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .hud-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .crash-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .crash-pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      transition: background-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .crash-pip.lost {
+      background: var(--red);
+      transform: scale(0.9);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(34, 38, 46, 0.92);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn:focus-visible {
+      outline: 2px solid var(--yellow);
+      outline-offset: 2px;
+    }
+
+    /* Passenger patience strip below HUD */
+    #pax-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      background: rgba(17, 20, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      min-height: 34px;
+    }
+
+    #pax-strip.empty {
+      display: none;
+    }
+
+    .pax-slot {
+      flex: 1;
+      max-width: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .pax-badge {
+      width: 100%;
+      height: 18px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .pax-badge.market { background: #16a34a; }
+    .pax-badge.school { background: #ca8a04; }
+    .pax-badge.hospital { background: #dc2626; }
+
+    .pax-pat-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+    }
+
+    .pax-pat-fill {
+      height: 100%;
+      background: #4ade80;
+      border-radius: 99px;
+    }
+
+    .pax-pat-fill.warn { background: #facc15; }
+    .pax-pat-fill.crit { background: #ef4444; }
+
+    /* Event warning banner */
+    #event-banner {
+      align-self: center;
+      margin-top: 2px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(17, 20, 24, 0.9);
+      border: 1.5px solid var(--yellow);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-align: center;
+      max-width: 92%;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    #event-banner.show {
+      display: block;
+    }
+
+    #event-banner.police { border-color: #60a5fa; color: #dbeafe; }
+    #event-banner.rain { border-color: #38bdf8; color: #e0f2fe; }
+    #event-banner.rival { border-color: #fb923c; color: #ffedd5; }
+
+    /* Bottom Brake Control (for Police Checkpoints & tight stops) */
+    #brake-wrap {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 14px);
+      right: 14px;
+      z-index: 12;
+      display: none;
+    }
+
+    #brake-wrap.show {
+      display: block;
+    }
+
+    #brake-btn {
+      width: 72px;
+      height: 58px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(24, 24, 28, 0.78);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    #brake-btn .brake-hint {
+      font-family: var(--font-body);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    #brake-btn.pressing {
+      background: var(--red);
+      border-color: #fecaca;
+      transform: scale(0.94);
+    }
+
+    #brake-btn.pressing .brake-hint {
+      color: #fff;
+    }
+
+    #brake-btn.alert {
+      border-color: var(--yellow);
+      background: rgba(185, 28, 28, 0.92);
+      animation: brakePulse 0.65s ease-in-out infinite alternate;
+    }
+
+    #brake-btn.alert .brake-hint {
+      color: var(--yellow);
+    }
+
+    @keyframes brakePulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Speed gauge chip on bottom-left during police checkpoint */
+    #speed-check-box {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 18px);
+      left: 14px;
+      z-index: 12;
+      background: rgba(17, 20, 24, 0.88);
+      border: 1.5px solid #60a5fa;
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: none;
+      pointer-events: none;
+      min-width: 112px;
+    }
+
+    #speed-check-box.show {
+      display: block;
+    }
+
+    .speed-check-label {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #93c5fd;
+      margin-bottom: 3px;
+    }
+
+    .speed-check-bar {
+      position: relative;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .speed-check-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 99px;
+      background: var(--red);
+    }
+
+    .speed-check-fill.safe {
+      background: var(--green);
+    }
+
+    .speed-limit-mark {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 62%;
+      width: 2px;
+      background: #fff;
+    }
+
+    /* =====================================================================
+       OVERLAY SCREENS (TITLE, PAUSE, GAME OVER, SHOP)
+       ===================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 18px);
+      background: rgba(15, 17, 20, 0.56);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    #screen-title {
+      background: linear-gradient(180deg, rgba(16, 18, 22, 0.62) 0%, rgba(16, 18, 22, 0.25) 48%, rgba(16, 18, 22, 0.78) 100%);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      justify-content: space-between;
+      padding-top: calc(var(--safe-top) + 42px);
+      padding-bottom: calc(var(--safe-bottom) + 28px);
+    }
+
+    .title-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-logo {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(44px, 12vw, 58px);
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      color: var(--yellow);
+      text-shadow:
+        0 4px 0 #7f1d1d,
+        0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-logo span {
+      display: block;
+      color: #ffffff;
+      font-size: 0.86em;
+      letter-spacing: 0.08em;
+      text-shadow:
+        0 4px 0 #14532d,
+        0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-stripe {
+      width: 170px;
+      height: 7px;
+      border-radius: 99px;
+      margin-top: 6px;
+      background: repeating-linear-gradient(
+        -55deg,
+        var(--yellow) 0px,
+        var(--yellow) 12px,
+        var(--red) 12px,
+        var(--red) 22px,
+        var(--green) 22px,
+        var(--green) 32px
+      );
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .title-sub {
+      margin: 6px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f5f9;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .title-footer {
+      width: 100%;
+      max-width: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .controls-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      margin: 2px 0 0;
+    }
+
+    .title-top-actions {
+      position: absolute;
+      top: calc(var(--safe-top) + 12px);
+      right: 12px;
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      white-space: nowrap;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #111827;
+      box-shadow: 0 4px 0 #92400e, 0 10px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 34, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: #e2e8f0;
+      min-height: 38px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .btn-row {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Dialog Card */
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1.05;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .card-sub {
+      margin: -8px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 19px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-val.accent {
+      color: var(--yellow);
+    }
+
+    .stat-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       UPGRADE SHOP SCREEN
+       ===================================================================== */
+    #screen-shop {
+      padding: calc(var(--safe-top) + 12px) 12px calc(var(--safe-bottom) + 12px);
+      background: rgba(15, 17, 20, 0.88);
+    }
+
+    .shop-card {
+      width: 100%;
+      max-width: 410px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .shop-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 19px;
+      color: var(--text);
+    }
+
+    .shop-bank {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--yellow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shop-scroll {
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .preview-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #252830;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    #preview-canvas {
+      width: 124px;
+      height: 76px;
+      display: block;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: #333741;
+    }
+
+    .preview-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--text);
+      margin: 0 0 2px;
+    }
+
+    .preview-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upgrade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 10px;
+    }
+
+    .upgrade-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .upgrade-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 2px;
+    }
+
+    .upgrade-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0 0 6px;
+    }
+
+    .level-pips {
+      display: flex;
+      gap: 4px;
+    }
+
+    .level-pip {
+      width: 16px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .level-pip.filled {
+      background: var(--yellow);
+    }
+
+    .buy-btn {
+      min-width: 92px;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      font-family: var(--font-display);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #111827;
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    .buy-btn:disabled {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .paint-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 2px 0 -4px;
+    }
+
+    .paint-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .paint-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: var(--surface-elevated);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+      text-align: left;
+      transition: border-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .paint-btn:active {
+      transform: scale(0.97);
+    }
+
+    .paint-btn.equipped {
+      border-color: var(--yellow);
+      background: #30343d;
+    }
+
+    .paint-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .paint-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .paint-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .paint-status {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .paint-btn.equipped .paint-status {
+      color: var(--yellow);
+    }
+
+    .shop-footer {
+      padding: 10px 14px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Simple crisp inline SVG icons */
+    svg.ico {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #brake-btn.alert { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="stage">
+      <!-- Main Game Canvas -->
+      <canvas id="game-canvas" aria-label="Matatu Dash game canvas"></canvas>
+
+      <!-- Active Gameplay HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-bar">
+          <div class="hud-earnings">
+            <span class="hud-label">Fare</span>
+            <span class="hud-value" id="hud-cash">KSh 0</span>
+            <span class="hud-combo" id="hud-combo">×1.0</span>
+          </div>
+
+          <div class="hud-meters">
+            <div class="fuel-row">
+              <svg class="ico" style="width:13px;height:13px;color:#facc15;flex-shrink:0;" viewBox="0 0 24 24">
+                <path d="M4 20V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15M3 20h13M15 9h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2M7 7h5v4H7z"/>
+              </svg>
+              <div class="fuel-track"><div class="fuel-fill" id="hud-fuel-fill"></div></div>
+              <span class="fuel-pct" id="hud-fuel-pct">100%</span>
+            </div>
+            <div class="hud-subrow">
+              <span id="hud-pax">Pax 0/6</span>
+              <span class="crash-dots" aria-label="Health">
+                <span style="margin-right:2px;" id="hud-crash-label">0/3</span>
+                <span class="crash-pip" id="pip-0"></span>
+                <span class="crash-pip" id="pip-1"></span>
+                <span class="crash-pip" id="pip-2"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button class="icon-btn" id="btn-hud-mute" type="button" aria-label="Toggle sound">
+              <svg class="ico" id="ico-hud-sound" viewBox="0 0 24 24">
+                <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btn-pause" type="button" aria-label="Pause game">
+              <svg class="ico" viewBox="0 0 24 24">
+                <path d="M8 5v14M16 5v14"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="pax-strip" class="empty" aria-label="Onboard passengers"></div>
+        <div id="event-banner" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Checkpoint Speed Indicator -->
+      <div id="speed-check-box">
+        <div class="speed-check-label" id="speed-check-label">Slow Under Mark</div>
+        <div class="speed-check-bar">
+          <div class="speed-check-fill" id="speed-check-fill"></div>
+          <div class="speed-limit-mark"></div>
+        </div>
+      </div>
+
+      <!-- Hold-to-Brake Button -->
+      <div id="brake-wrap">
+        <button id="brake-btn" type="button" aria-label="Hold to brake">
+          <span>BRAKE</span>
+          <span class="brake-hint" id="brake-hint">Hold / ↓</span>
+        </button>
+      </div>
+
+      <!-- Title Screen -->
+      <div id="screen-title" class="overlay">
+        <div class="title-top-actions">
+          <button class="icon-btn" id="btn-title-mute" type="button" aria-label="Toggle sound">
+            <svg class="ico" id="ico-title-sound" viewBox="0 0 24 24">
+              <path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="title-hero">
+          <h1 class="title-logo">MATATU<span>DASH</span></h1>
+          <div class="title-stripe" aria-hidden="true"></div>
+          <p class="title-sub" id="title-stats">Banked KSh 0 · Best 0m</p>
+        </div>
+
+        <div class="title-footer">
+          <button class="btn btn-primary" id="btn-play" type="button">Start Run</button>
+          <button class="btn btn-secondary" id="btn-title-shop" type="button">Garage &amp; Upgrades</button>
+          <p class="controls-hint">Swipe or tap left / right · Arrow keys or A / D · Hold ↓ to brake</p>
+        </div>
+      </div>
+
+      <!-- Pause Screen -->
+      <div id="screen-pause" class="overlay hidden">
+        <div class="card">
+          <div class="nganya-stripe"></div>
+          <div class="card-body">
+            <h2 class="card-title">Paused</h2>
+            <p class="card-sub">Take a breather before merging back in.</p>
+            <button class="btn btn-primary" id="btn-resume" type="button">Resume</button>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btn-pause-restart" type="button">Restart</button>
+              <button class="btn btn-secondary" id="btn-pause-mute" type="button">Sound: On</button>
+            </div>
+            <button class="btn btn-ghost" id="btn-pause-title" type="button">Back to Title</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Screen -->
+      <div id="screen-gameover" class="overlay hidden">
+        <div class="card">
+          <div class="nganya-stripe"></div>
+          <div class="card-body">
+            <h2 class="card-title" id="go-title">Shift Over</h2>
+            <p class="card-sub" id="go-reason">Out of fuel on Mombasa Road</p>
+
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span class="stat-label">Run Earnings</span>
+                <span class="stat-val accent" id="go-earnings">KSh 0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Distance</span>
+                <span class="stat-val" id="go-distance">0m</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Dropped Off</span>
+                <span class="stat-val" id="go-dropped">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Best Combo</span>
+                <span class="stat-val" id="go-combo">×1.0</span>
+              </div>
+            </div>
+
+            <div class="stat-meta" id="go-meta">Lost 0 · Total Banked KSh 0</div>
+
+            <button class="btn btn-primary" id="btn-retry" type="button">Play Again</button>
+            <button class="btn btn-secondary" id="btn-go-shop" type="button">Upgrade Shop</button>
+            <button class="btn btn-ghost" id="btn-go-title" type="button">Title Screen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upgrade Shop Screen -->
+      <div id="screen-shop" class="overlay hidden">
+        <div class="card shop-card">
+          <div class="nganya-stripe"></div>
+          <div class="shop-header">
+            <h2 class="shop-title">Garage &amp; Shop</h2>
+            <span class="shop-bank" id="shop-bank">KSh 0</span>
+          </div>
+
+          <div class="shop-scroll">
+            <div class="preview-wrap">
+              <canvas id="preview-canvas" width="248" height="152" aria-label="Matatu paint preview"></canvas>
+              <div class="preview-info">
+                <p class="preview-name" id="preview-name">Nairobi Sunset</p>
+                <p class="preview-desc" id="preview-desc">Classic yellow base with bold red and emerald racing chevrons.</p>
+              </div>
+            </div>
+
+            <div class="upgrade-list" id="upgrade-list"></div>
+
+            <div class="paint-section-title">Paint Jobs</div>
+            <div class="paint-grid" id="paint-grid"></div>
+          </div>
+
+          <div class="shop-footer">
+            <button class="btn btn-secondary" id="btn-shop-back" type="button" style="flex:0.8;">Back</button>
+            <button class="btn btn-primary" id="btn-shop-play" type="button" style="flex:1.2;">Play Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* =====================================================================
+       1. CONFIG — ALL TUNABLE BALANCE VALUES LIVE HERE
+       ===================================================================== */
+    const CONFIG = {
+      // Virtual road coordinate space (height adapts to screen aspect)
+      VIRTUAL_WIDTH: 420,
+      ROAD_LEFT: 54,
+      ROAD_RIGHT: 366,
+      LANE_COUNT: 3,
+      LANE_WIDTH: 104, // (366 - 54) / 3
+
+      // Core movement & difficulty ramp
+      BASE_SPEED: 300,          // starting road speed (virtual px/sec)
+      MAX_SPEED: 530,           // max natural speed before engine upgrade bonus
+      SPEED_RAMP_PER_SEC: 4.2,  // speed increase every second
+      BRAKE_FACTOR: 0.42,       // speed multiplier when holding brake
+      POTHOLE_SLOW_FACTOR: 0.56,// speed multiplier after hitting a pothole
+      POTHOLE_SLOW_TIME: 1.05,  // seconds slowed by a pothole
+      ENGINE_SPEED_BONUS: 26,   // extra max speed per engine upgrade level
+
+      // Lane switching & weight risk/reward
+      BASE_LANE_SWITCH_TIME: 0.145, // seconds to switch lanes when empty
+      WEIGHT_STEER_PENALTY: 0.022,  // extra seconds per passenger onboard
+      RAIN_STEER_STIFFNESS: 62,     // spring stiffness when road is wet (lower = sloppier overshoot)
+      RAIN_STEER_DAMPING: 6.8,      // damping during rain (lower = more slide)
+      NORMAL_STEER_STIFFNESS: 185,
+      NORMAL_STEER_DAMPING: 22,
+
+      // Player vehicle dimensions (virtual units)
+      PLAYER_W: 58,
+      PLAYER_H: 106,
+      PLAYER_Y_RATIO: 0.77,     // vertical anchor on screen
+      MAX_CAPACITY: 6,
+      MAX_CRASHES: 3,
+      INVULN_TIME: 1.5,         // post-crash blink invulnerability (seconds)
+
+      // Fuel system
+      BASE_FUEL_MAX: 100,
+      FUEL_PER_LEVEL: 22,       // extra max fuel per Tank upgrade level
+      FUEL_DRAIN_PER_SEC: 3.1,  // constant burn rate
+      FUEL_WEIGHT_DRAIN: 0.14,  // extra burn per passenger
+      FUEL_CRASH_LOSS: 14,      // flat fuel lost on crash
+      FUEL_STATION_REFILL: 44,  // fuel restored at station
+
+      // Passengers, patience & fares
+      BASE_PATIENCE: 24,        // seconds before a passenger leaves
+      SOUND_PATIENCE_BONUS: 1.8,// extra patience per sound system level
+      BASE_FARE: 45,            // base KSh per passenger
+      FARE_PER_METER: 0.34,     // extra KSh per meter traveled onboard
+      PATIENCE_BONUS_MAX: 40,   // max bonus KSh if dropped off quickly
+      LOAD_BONUS_PER_PAX: 0.12, // +12% fare bonus per passenger currently aboard
+      COMBO_WINDOW: 7.5,        // seconds between drop-offs to keep combo alive
+      COMBO_STEP: 0.5,          // multiplier increase per chained drop-off
+      COMBO_MAX: 4.0,
+
+      // Spawner intervals (seconds, adjusted smoothly by speed/upgrades)
+      OBS_MIN_GAP: 0.72,
+      OBS_MAX_GAP: 1.45,
+      STOP_PICKUP_MIN: 4.6,
+      STOP_PICKUP_MAX: 7.4,
+      DROP_STOP_INTERVAL: 4.8,
+      FUEL_STATION_INTERVAL: 15.5,
+      FUEL_LOW_INTERVAL: 8.5,
+
+      // Random events (one at a time every 30-45s)
+      EVENT_FIRST_MIN: 22,
+      EVENT_FIRST_MAX: 30,
+      EVENT_NEXT_MIN: 30,
+      EVENT_NEXT_MAX: 45,
+      POLICE_FINE: 80,
+      POLICE_SAFE_RATIO: 0.62,  // must be <= 62% of current cruise speed
+      RAIN_DURATION_MIN: 14,
+      RAIN_DURATION_MAX: 18,
+      RIVAL_WIN_BONUS: 150,
+
+      // Distance conversion
+      PX_PER_METER: 18,
+
+      // Destination definitions
+      DESTINATIONS: {
+        market: { id: "market", label: "MKT", name: "Market", color: "#16a34a", light: "#bbf7d0" },
+        school: { id: "school", label: "SCH", name: "School", color: "#ca8a04", light: "#fef08a" },
+        hospital: { id: "hospital", label: "HSP", name: "Hospital", color: "#dc2626", light: "#fecaca" },
+      },
+      DEST_KEYS: ["market", "school", "hospital"],
+
+      // Shop upgrades
+      UPGRADES: [
+        {
+          id: "engine",
+          name: "Engine Tune",
+          desc: "Higher top speed & snappier lane changes",
+          maxLevel: 5,
+          costs: [120, 240, 420, 680, 1000],
+        },
+        {
+          id: "fuel",
+          name: "Fuel Tank",
+          desc: "Bigger tank capacity for longer Nairobi runs",
+          maxLevel: 5,
+          costs: [100, 220, 390, 620, 920],
+        },
+        {
+          id: "sound",
+          name: "Sound System",
+          desc: "Attracts more passengers & boosts patience",
+          maxLevel: 5,
+          costs: [130, 260, 450, 700, 1050],
+        },
+      ],
+
+      // Cosmetic matatu paint jobs (Nganya liveries)
+      PAINTS: [
+        {
+          id: "sunset",
+          name: "Nairobi Sunset",
+          desc: "Classic yellow matatu with bold crimson & green chevrons.",
+          price: 0,
+          base: "#facc15",
+          stripe1: "#ef4444",
+          stripe2: "#16a34a",
+          roof: "#fef08a",
+          trim: "#111827",
+          pattern: "chevron",
+        },
+        {
+          id: "cobalt",
+          name: "Rongai Express",
+          desc: "Electric cobalt body with fiery orange racing bars.",
+          price: 180,
+          base: "#2563eb",
+          stripe1: "#f97316",
+          stripe2: "#facc15",
+          roof: "#dbeafe",
+          trim: "#0f172a",
+          pattern: "bars",
+        },
+        {
+          id: "maasai",
+          name: "Maasai Flame",
+          desc: "Deep scarlet body with crisp white & obsidian bands.",
+          price: 320,
+          base: "#dc2626",
+          stripe1: "#f8fafc",
+          stripe2: "#facc15",
+          roof: "#fee2e2",
+          trim: "#111827",
+          pattern: "diamond",
+        },
+        {
+          id: "savanna",
+          name: "Savanna Mint",
+          desc: "Fresh teal-emerald finish with sunshine gold stripes.",
+          price: 480,
+          base: "#0d9488",
+          stripe1: "#facc15",
+          stripe2: "#fb7185",
+          roof: "#ccfbf1",
+          trim: "#042f2e",
+          pattern: "zigzag",
+        },
+        {
+          id: "safari",
+          name: "Safari Gold",
+          desc: "Metallic gold livery with bold panther-black arrows.",
+          price: 680,
+          base: "#eab308",
+          stripe1: "#18181b",
+          stripe2: "#f97316",
+          roof: "#fef9c3",
+          trim: "#18181b",
+          pattern: "chevron",
+        },
+        {
+          id: "nganya",
+          name: "Westlands Vibe",
+          desc: "Midnight purple custom art with cyan & lime lightning.",
+          price: 900,
+          base: "#6d28d9",
+          stripe1: "#22d3ee",
+          stripe2: "#a3e635",
+          roof: "#ede9fe",
+          trim: "#1e1b4b",
+          pattern: "zigzag",
+        },
+      ],
+    };
+
+    const STORAGE_KEY = "matatu_dash_save_v1";
+
+    /* =====================================================================
+       2. STORAGE — SAFE LOCALSTORAGE PERSISTENCE
+       ===================================================================== */
+    const DEFAULT_SAVE = {
+      bank: 0,
+      bestDistance: 0,
+      bestRunEarnings: 0,
+      upgrades: { engine: 0, fuel: 0, sound: 0 },
+      unlockedPaints: ["sunset"],
+      equippedPaint: "sunset",
+      muted: false,
+    };
+
+    const STORAGE = {
+      load() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredCloneSafe(DEFAULT_SAVE);
+          const parsed = JSON.parse(raw);
+          return {
+            bank: Math.max(0, Math.floor(Number(parsed.bank) || 0)),
+            bestDistance: Math.max(0, Math.floor(Number(parsed.bestDistance) || 0)),
+            bestRunEarnings: Math.max(0, Math.floor(Number(parsed.bestRunEarnings) || 0)),
+            upgrades: {
+              engine: clampInt(parsed.upgrades && parsed.upgrades.engine, 0, 5),
+              fuel: clampInt(parsed.upgrades && parsed.upgrades.fuel, 0, 5),
+              sound: clampInt(parsed.upgrades && parsed.upgrades.sound, 0, 5),
+            },
+            unlockedPaints: Array.isArray(parsed.unlockedPaints) && parsed.unlockedPaints.length
+              ? Array.from(new Set(["sunset", ...parsed.unlockedPaints]))
+              : ["sunset"],
+            equippedPaint: typeof parsed.equippedPaint === "string" ? parsed.equippedPaint : "sunset",
+            muted: Boolean(parsed.muted),
+          };
+        } catch (err) {
+          return structuredCloneSafe(DEFAULT_SAVE);
+        }
+      },
+      save(data) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          // Ignore quota or privacy-mode storage errors
+        }
+      },
+    };
+
+    function structuredCloneSafe(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function clampInt(val, min, max) {
+      const n = Math.floor(Number(val) || 0);
+      return Math.max(min, Math.min(max, n));
+    }
+
+    /* =====================================================================
+       3. AUDIO — WEB AUDIO API SYNTHESIZER (NO EXTERNAL FILES)
+       ===================================================================== */
+    const AUDIO = {
+      ctx: null,
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (err) {
+          // Ignore audio errors on restricted devices
+        }
+      },
+      ready() {
+        return !SAVE.muted && this.ctx && this.ctx.state === "running";
+      },
+      tone(freq, dur, type = "triangle", gainPeak = 0.12, endFreq = null, delay = 0) {
+        if (!this.ready()) return;
+        try {
+          const t0 = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t0 + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        } catch (err) {}
+      },
+      noise(dur, freq = 600, gainPeak = 0.16) {
+        if (!this.ready()) return;
+        try {
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = freq;
+          const gain = this.ctx.createGain();
+          const t0 = this.ctx.currentTime;
+          gain.gain.setValueAtTime(gainPeak, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(t0);
+        } catch (err) {}
+      },
+      pickup() {
+        this.tone(520, 0.08, "triangle", 0.12, 660, 0);
+        this.tone(680, 0.12, "triangle", 0.13, 880, 0.06);
+      },
+      dropoff() {
+        this.tone(523, 0.09, "sine", 0.13, null, 0);
+        this.tone(659, 0.09, "sine", 0.13, null, 0.07);
+        this.tone(784, 0.16, "triangle", 0.14, 1046, 0.14);
+      },
+      coin(combo = 1) {
+        const pitch = 920 + Math.min(combo, 4) * 140;
+        this.tone(pitch, 0.07, "sine", 0.09, pitch * 1.15, 0);
+        this.tone(pitch * 1.33, 0.14, "sine", 0.09, null, 0.05);
+      },
+      crash() {
+        this.noise(0.32, 460, 0.24);
+        this.tone(140, 0.24, "sawtooth", 0.16, 42, 0);
+      },
+      pothole() {
+        this.tone(110, 0.14, "sine", 0.16, 52, 0);
+        this.noise(0.09, 280, 0.08);
+      },
+      fuel() {
+        this.tone(360, 0.1, "triangle", 0.11, 520, 0);
+        this.tone(520, 0.12, "triangle", 0.11, 740, 0.08);
+      },
+      angry() {
+        this.tone(330, 0.12, "sawtooth", 0.08, 220, 0);
+        this.tone(240, 0.16, "sawtooth", 0.07, 160, 0.09);
+      },
+      siren() {
+        this.tone(680, 0.16, "square", 0.06, 940, 0);
+        this.tone(940, 0.16, "square", 0.06, 680, 0.16);
+      },
+      clear() {
+        this.tone(587, 0.08, "triangle", 0.11, null, 0);
+        this.tone(880, 0.16, "triangle", 0.12, null, 0.08);
+      },
+      horn() {
+        this.tone(310, 0.12, "sawtooth", 0.07, 305, 0);
+        this.tone(392, 0.12, "sawtooth", 0.06, 386, 0);
+        this.tone(310, 0.18, "sawtooth", 0.07, 305, 0.15);
+        this.tone(392, 0.18, "sawtooth", 0.06, 386, 0.15);
+      },
+      lane() {
+        this.tone(220, 0.04, "sine", 0.03, 280, 0);
+      },
+      buy() {
+        this.tone(523, 0.07, "triangle", 0.12, null, 0);
+        this.tone(659, 0.07, "triangle", 0.12, null, 0.06);
+        this.tone(1046, 0.18, "triangle", 0.14, null, 0.12);
+      },
+      gameover() {
+        this.tone(340, 0.18, "triangle", 0.12, 260, 0);
+        this.tone(250, 0.22, "triangle", 0.12, 180, 0.16);
+        this.tone(175, 0.34, "sawtooth", 0.08, 110, 0.34);
+      },
+    };
+
+    /* =====================================================================
+       4. STATE & UTILITY HELPERS
+       ===================================================================== */
+    const SAVE = STORAGE.load();
+    if (!CONFIG.PAINTS.some((p) => p.id === SAVE.equippedPaint)) {
+      SAVE.equippedPaint = "sunset";
+    }
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const previewCanvas = document.getElementById("preview-canvas");
+    const pCtx = previewCanvas.getContext("2d");
+
+    let viewW = 420;
+    let viewH = 740;
+    let scale = 1;
+    let dpr = 1;
+
+    function laneCenterX(lane) {
+      return CONFIG.ROAD_LEFT + CONFIG.LANE_WIDTH * (lane + 0.5);
+    }
+
+    function getEquippedPaint() {
+      return CONFIG.PAINTS.find((p) => p.id === SAVE.equippedPaint) || CONFIG.PAINTS[0];
+    }
+
+    function getMaxFuel() {
+      return CONFIG.BASE_FUEL_MAX + SAVE.upgrades.fuel * CONFIG.FUEL_PER_LEVEL;
+    }
+
+    function getMaxCruiseSpeed() {
+      return CONFIG.MAX_SPEED + SAVE.upgrades.engine * CONFIG.ENGINE_SPEED_BONUS;
+    }
+
+    function getBasePatience() {
+      return CONFIG.BASE_PATIENCE + SAVE.upgrades.sound * CONFIG.SOUND_PATIENCE_BONUS;
+    }
+
+    // Main game state object
+    const STATE = {
+      screen: "TITLE", // TITLE | PLAYING | PAUSED | GAMEOVER | SHOP
+      shopReturnTo: "TITLE",
+      time: 0,
+      scrollOffset: 0,
+
+      // Run metrics
+      distance: 0,          // meters
+      earnings: 0,          // run KSh
+      fuel: CONFIG.BASE_FUEL_MAX,
+      fuelMax: CONFIG.BASE_FUEL_MAX,
+      crashes: 0,
+      droppedCount: 0,
+      lostCount: 0,
+      combo: 1.0,
+      comboTimer: 0,
+      bestCombo: 1.0,
+      gameOverReason: "",
+
+      // Speed & road physics
+      cruiseSpeed: CONFIG.BASE_SPEED,
+      speed: CONFIG.BASE_SPEED,
+      slowTimer: 0,
+      braking: false,
+
+      // Player matatu
+      player: {
+        lane: 1,
+        x: laneCenterX(1),
+        y: 560,
+        vx: 0,
+        tilt: 0,
+        invuln: 0,
+        switchTimer: 0,
+        flashColor: null,
+        flashTimer: 0,
+        bumpOffset: 0,
+      },
+
+      // Feedback
+      shake: 0,
+      hitStop: 0,
+      bannerText: "",
+      bannerType: "",
+      bannerTimer: 0,
+
+      // Entities
+      passengers: [],       // { id, dest, patience, maxPatience, boardedDist }
+      obstacles: [],        // { type: 'car'|'boda'|'pothole', lane, x, y, w, h, speedMul, color, hit, wobble }
+      stops: [],            // { kind: 'pickup'|'dropoff'|'fuel', side: 0|2, lane: 0|2, x, y, h, dest, count, used, isRivalTarget }
+      scenery: [],          // roadside trees, dukas, poles, signs
+      particles: [],        // dust, sparks, coins, splashes
+      popups: [],           // floating text popups
+      rainDrops: [],        // weather streaks
+      skidMarks: [],        // faint wet tire streaks
+
+      // Spawner timers
+      nextObsTimer: 1.2,
+      nextPickupTimer: 2.0,
+      nextDropTimer: 5.5,
+      nextFuelTimer: 13.0,
+      nextSceneryTimer: 0,
+      nextEventTimer: 24,
+      nextPaxId: 1,
+
+      // Active random event (one at a time)
+      event: null,          // null | { type: 'police'|'rain'|'rival', ... }
+      rival: null,          // { lane, x, y, targetLane, speed, paint, active, result }
+      lastEventType: "",
+    };
+
+    /* =====================================================================
+       5. RESIZE & VIEWPORT SCALING
+       ===================================================================== */
+    function resizeCanvas() {
+      const stage = document.getElementById("stage");
+      const rect = stage.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      scale = rect.width / CONFIG.VIRTUAL_WIDTH;
+      viewW = CONFIG.VIRTUAL_WIDTH;
+      viewH = rect.height / scale;
+      // Keep playable height within comfortable sightline range
+      STATE.player.y = Math.min(viewH - 96, Math.max(360, viewH * CONFIG.PLAYER_Y_RATIO));
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
+
+    /* =====================================================================
+       6. RUN RESET & SEEDING
+       ===================================================================== */
+    function seedScenery() {
+      STATE.scenery = [];
+      for (let y = -120; y < viewH + 140; y += 92) {
+        spawnSceneryPair(y);
+      }
+    }
+
+    function spawnSceneryPair(y) {
+      for (const side of [-1, 1]) {
+        const r = Math.random();
+        const x = side < 0 ? 18 + Math.random() * 14 : CONFIG.ROAD_RIGHT + 22 + Math.random() * 14;
+        if (r < 0.42) {
+          STATE.scenery.push({
+            type: "tree",
+            x,
+            y: y + Math.random() * 28,
+            size: 16 + Math.random() * 9,
+            color: Math.random() < 0.5 ? "#2e7d32" : "#3f8c39",
+          });
+        } else if (r < 0.72) {
+          const roofs = ["#1d4ed8", "#b45309", "#dc2626", "#0f766e", "#eab308"];
+          STATE.scenery.push({
+            type: "duka",
+            x: side < 0 ? 4 : CONFIG.ROAD_RIGHT + 14,
+            y,
+            w: 36,
+            h: 48 + Math.random() * 16,
+            roof: roofs[Math.floor(Math.random() * roofs.length)],
+            side,
+          });
+        } else if (r < 0.9) {
+          STATE.scenery.push({
+            type: "shrub",
+            x,
+            y,
+            size: 9 + Math.random() * 6,
+            color: "#4d9e45",
+          });
+        } else {
+          STATE.scenery.push({
+            type: "pole",
+            x: side < 0 ? CONFIG.ROAD_LEFT - 10 : CONFIG.ROAD_RIGHT + 10,
+            y,
+          });
+        }
+      }
+    }
+
+    function startNewRun() {
+      AUDIO.unlock();
+      STATE.screen = "PLAYING";
+      STATE.distance = 0;
+      STATE.earnings = 0;
+      STATE.fuelMax = getMaxFuel();
+      STATE.fuel = STATE.fuelMax;
+      STATE.crashes = 0;
+      STATE.droppedCount = 0;
+      STATE.lostCount = 0;
+      STATE.combo = 1.0;
+      STATE.comboTimer = 0;
+      STATE.bestCombo = 1.0;
+      STATE.gameOverReason = "";
+
+      STATE.cruiseSpeed = CONFIG.BASE_SPEED;
+      STATE.speed = CONFIG.BASE_SPEED;
+      STATE.slowTimer = 0;
+      STATE.braking = false;
+
+      STATE.player.lane = 1;
+      STATE.player.x = laneCenterX(1);
+      STATE.player.vx = 0;
+      STATE.player.tilt = 0;
+      STATE.player.invuln = 0;
+      STATE.player.flashTimer = 0;
+      STATE.player.flashColor = null;
+      STATE.player.bumpOffset = 0;
+
+      STATE.shake = 0;
+      STATE.hitStop = 0;
+      STATE.bannerTimer = 0;
+
+      STATE.passengers = [];
+      STATE.obstacles = [];
+      STATE.stops = [];
+      STATE.particles = [];
+      STATE.popups = [];
+      STATE.rainDrops = [];
+      STATE.skidMarks = [];
+      STATE.event = null;
+      STATE.rival = null;
+
+      STATE.nextObsTimer = 1.1;
+      STATE.nextPickupTimer = 1.5;
+      STATE.nextDropTimer = 5.0;
+      STATE.nextFuelTimer = 14.0;
+      STATE.nextEventTimer = randRange(CONFIG.EVENT_FIRST_MIN, CONFIG.EVENT_FIRST_MAX);
+
+      // Give player a friendly quick first pickup right down the road
+      spawnPickupStop(0, -140, 2);
+      seedScenery();
+      UI.showScreen("PLAYING");
+      UI.syncHUD(true);
+    }
+
+    /* =====================================================================
+       7. INPUT — SWIPE, TAP HALVES, KEYBOARD & BRAKE
+       ===================================================================== */
+    function changeLane(dir) {
+      if (STATE.screen !== "PLAYING") return;
+      const next = Math.max(0, Math.min(CONFIG.LANE_COUNT - 1, STATE.player.lane + dir));
+      if (next !== STATE.player.lane) {
+        STATE.player.lane = next;
+        STATE.player.switchTimer = CONFIG.BASE_LANE_SWITCH_TIME + STATE.passengers.length * CONFIG.WEIGHT_STEER_PENALTY;
+        AUDIO.lane();
+      }
+    }
+
+    // Keyboard controls
+    const keysDown = new Set();
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Space", " "].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.repeat) return;
+      AUDIO.unlock();
+
+      const k = e.key.toLowerCase();
+      if (STATE.screen === "TITLE" && (k === "enter" || k === " ")) {
+        startNewRun();
+        return;
+      }
+      if (STATE.screen === "GAMEOVER" && (k === "enter" || k === " ")) {
+        startNewRun();
+        return;
+      }
+      if (k === "p" || k === "escape") {
+        if (STATE.screen === "PLAYING") {
+          STATE.screen = "PAUSED";
+          UI.showScreen("PAUSED");
+        } else if (STATE.screen === "PAUSED") {
+          STATE.screen = "PLAYING";
+          UI.showScreen("PLAYING");
+        }
+        return;
+      }
+      if (STATE.screen !== "PLAYING") return;
+
+      if (k === "arrowleft" || k === "a") changeLane(-1);
+      if (k === "arrowright" || k === "d") changeLane(1);
+      if (k === "arrowdown" || k === "s") {
+        keysDown.add("brake");
+        setBraking(true);
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowdown" || k === "s") {
+        keysDown.delete("brake");
+        if (!touchBraking) setBraking(false);
+      }
+    });
+
+    // Pointer / Touch swipe & tap halves on canvas
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchActive = false;
+    let swiped = false;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (STATE.screen !== "PLAYING") return;
+      AUDIO.unlock();
+      touchActive = true;
+      swiped = false;
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!touchActive || STATE.screen !== "PLAYING" || swiped) return;
+      const dx = e.clientX - touchStartX;
+      const dy = e.clientY - touchStartY;
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+        changeLane(dx > 0 ? 1 : -1);
+        swiped = true;
+      } else if (dy > 42 && Math.abs(dy) > Math.abs(dx)) {
+        setBraking(true);
+        swiped = true;
+      }
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!touchActive) return;
+      touchActive = false;
+      if (!swiped && STATE.screen === "PLAYING") {
+        const rect = canvas.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        changeLane(relX < rect.width / 2 ? -1 : 1);
+      } else if (swiped && !keysDown.has("brake") && !touchBraking) {
+        setBraking(false);
+      }
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      touchActive = false;
+      if (!keysDown.has("brake") && !touchBraking) setBraking(false);
+    });
+
+    // Brake button (hold)
+    let touchBraking = false;
+    const brakeBtn = document.getElementById("brake-btn");
+
+    function setBraking(active) {
+      STATE.braking = active;
+      brakeBtn.classList.toggle("pressing", active);
+    }
+
+    brakeBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      AUDIO.unlock();
+      touchBraking = true;
+      setBraking(true);
+    });
+    const endBrake = (e) => {
+      if (e) e.stopPropagation();
+      touchBraking = false;
+      if (!keysDown.has("brake")) setBraking(false);
+    };
+    brakeBtn.addEventListener("pointerup", endBrake);
+    brakeBtn.addEventListener("pointerleave", endBrake);
+    brakeBtn.addEventListener("pointercancel", endBrake);
+
+    /* =====================================================================
+       8. SPAWNER — FAIR OBSTACLES, STOPS, FUEL & RANDOM EVENTS
+       ===================================================================== */
+    function isStopOverlap(sideLane, yStart, yEnd) {
+      for (const s of STATE.stops) {
+        if (s.lane !== sideLane) continue;
+        if (s.y + s.h > yStart - 90 && s.y < yEnd + 90) return true;
+      }
+      return false;
+    }
+
+    function pickStopSide(preferred = -1) {
+      const candidates = preferred >= 0 ? [preferred, preferred === 0 ? 2 : 0] : (Math.random() < 0.5 ? [0, 2] : [2, 0]);
+      for (const lane of candidates) {
+        if (!isStopOverlap(lane, -220, -40)) return lane;
+      }
+      return -1;
+    }
+
+    function laneBlockedNear(lane, y, margin = 155) {
+      for (const o of STATE.obstacles) {
+        if (o.lane === lane && Math.abs(o.y - y) < margin) return true;
+      }
+      return false;
+    }
+
+    function spawnObstacleWave() {
+      const y = -130;
+      const distProgress = Math.min(1, STATE.distance / 1400);
+      // Never block all 3 lanes; 1 or occasionally 2 lanes occupied
+      const spawnDouble = Math.random() < (0.18 + distProgress * 0.28);
+      const lanes = [0, 1, 2];
+      shuffle(lanes);
+      const chosen = spawnDouble ? [lanes[0], lanes[1]] : [lanes[0]];
+
+      for (const lane of chosen) {
+        if (laneBlockedNear(lane, y, 165)) continue;
+        // Avoid dropping a solid car right on top of a police barrier
+        if (STATE.event && STATE.event.type === "police" && Math.abs(STATE.event.y - y) < 230) continue;
+
+        const r = Math.random();
+        let type = "car";
+        if (r < 0.28) type = "pothole";
+        else if (r < 0.58) type = "boda";
+
+        // Don't completely seal a drop-off/fuel stop entrance with a car if it's the only clear moment
+        const onStop = STATE.stops.some((s) => s.lane === lane && s.y > -220 && s.y < 100);
+        if (onStop && type !== "pothole") {
+          type = "pothole";
+        }
+
+        const carColors = ["#e11d48", "#0284c7", "#f59e0b", "#64748b", "#f8fafc", "#10b981"];
+        if (type === "pothole") {
+          STATE.obstacles.push({
+            type: "pothole",
+            lane,
+            x: laneCenterX(lane),
+            y,
+            w: 56,
+            h: 40,
+            speedMul: 1.0, // stationary on road
+            color: "#1b1c20",
+            hit: false,
+            wobble: Math.random() * Math.PI * 2,
+          });
+        } else if (type === "boda") {
+          STATE.obstacles.push({
+            type: "boda",
+            lane,
+            x: laneCenterX(lane),
+            y,
+            w: 28,
+            h: 58,
+            speedMul: 0.62 + Math.random() * 0.14, // moving forward slower than player
+            color: Math.random() < 0.5 ? "#ef4444" : "#2563eb",
+            jacket: Math.random() < 0.5 ? "#facc15" : "#22c55e",
+            hit: false,
+            wobble: Math.random() * Math.PI * 2,
+          });
+        } else {
+          STATE.obstacles.push({
+            type: "car",
+            lane,
+            x: laneCenterX(lane),
+            y,
+            w: 56,
+            h: 94,
+            speedMul: 0.55 + Math.random() * 0.16,
+            color: carColors[Math.floor(Math.random() * carColors.length)],
+            hit: false,
+            wobble: 0,
+          });
+        }
+      }
+    }
+
+    function spawnPickupStop(forcedSide = -1, forcedY = -170, forcedCount = 0) {
+      const lane = forcedSide >= 0 ? forcedSide : pickStopSide();
+      if (lane < 0) return false;
+      const soundLevel = SAVE.upgrades.sound;
+      const count = forcedCount || Math.min(
+        3,
+        1 + (Math.random() < 0.35 + soundLevel * 0.12 ? 1 : 0) + (Math.random() < 0.14 + soundLevel * 0.08 ? 1 : 0)
+      );
+      const pax = [];
+      for (let i = 0; i < count; i++) {
+        pax.push(CONFIG.DEST_KEYS[Math.floor(Math.random() * CONFIG.DEST_KEYS.length)]);
+      }
+      STATE.stops.push({
+        kind: "pickup",
+        lane,
+        x: laneCenterX(lane),
+        y: forcedY,
+        h: 152,
+        waiting: pax,
+        used: false,
+        isRivalTarget: false,
+      });
+      return true;
+    }
+
+    function spawnDropoffStop(forcedDest = null, isRivalTarget = false) {
+      let dest = forcedDest;
+      if (!dest) {
+        if (STATE.passengers.length > 0) {
+          // Prioritize the destination of the least-patient passenger!
+          const sorted = [...STATE.passengers].sort((a, b) => (a.patience / a.maxPatience) - (b.patience / b.maxPatience));
+          dest = Math.random() < 0.72 ? sorted[0].dest : sorted[Math.floor(Math.random() * sorted.length)].dest;
+        } else {
+          dest = CONFIG.DEST_KEYS[Math.floor(Math.random() * CONFIG.DEST_KEYS.length)];
+        }
+      }
+      const lane = pickStopSide();
+      if (lane < 0) return null;
+      const stop = {
+        kind: "dropoff",
+        lane,
+        x: laneCenterX(lane),
+        y: -180,
+        h: 162,
+        dest,
+        used: false,
+        isRivalTarget,
+      };
+      STATE.stops.push(stop);
+      return stop;
+    }
+
+    function spawnFuelStop() {
+      const lane = pickStopSide();
+      if (lane < 0) return false;
+      STATE.stops.push({
+        kind: "fuel",
+        lane,
+        x: laneCenterX(lane),
+        y: -175,
+        h: 148,
+        used: false,
+        isRivalTarget: false,
+      });
+      return true;
+    }
+
+    function triggerRandomEvent() {
+      // Pick event, avoiding repeating the exact same one back-to-back
+      const pool = ["police", "rain", "rival"].filter((t) => t !== STATE.lastEventType);
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      STATE.lastEventType = type;
+
+      if (type === "police") {
+        STATE.event = {
+          type: "police",
+          y: -950, // approaches down the road so player gets ~2.5-3s warning
+          resolved: false,
+          lightPhase: 0,
+        };
+        AUDIO.siren();
+        showBanner("Police Checkpoint Ahead — Hold Brake!", "police", 4.5);
+      } else if (type === "rain") {
+        const dur = randRange(CONFIG.RAIN_DURATION_MIN, CONFIG.RAIN_DURATION_MAX);
+        STATE.event = {
+          type: "rain",
+          remaining: dur,
+          duration: dur,
+          intensity: 0,
+        };
+        showBanner("Rain Storm — Road Is Slippery!", "rain", 3.6);
+      } else if (type === "rival") {
+        // Spawn a target drop-off stop further ahead and a rival racing you to it
+        const targetDest = STATE.passengers.length > 0
+          ? STATE.passengers[0].dest
+          : CONFIG.DEST_KEYS[Math.floor(Math.random() * CONFIG.DEST_KEYS.length)];
+        const stop = spawnDropoffStop(targetDest, true);
+        if (!stop) {
+          STATE.nextEventTimer = 6;
+          return;
+        }
+        // Push the stop a bit further up so the race lasts several exciting seconds
+        stop.y = -760;
+        const rivalLane = stop.lane === 0 ? 1 : 1;
+        STATE.rival = {
+          lane: rivalLane,
+          x: laneCenterX(rivalLane),
+          y: viewH + 70,
+          targetLane: stop.lane,
+          stopRef: stop,
+          speedOffset: 0,
+          finished: false,
+          winner: null,
+        };
+        STATE.event = {
+          type: "rival",
+          stopRef: stop,
+          resolved: false,
+        };
+        AUDIO.horn();
+        showBanner("Rival Matatu! Race to the " + CONFIG.DESTINATIONS[targetDest].name + " Stop!", "rival", 4.2);
+      }
+    }
+
+    function showBanner(text, type = "", duration = 2.6) {
+      STATE.bannerText = text;
+      STATE.bannerType = type;
+      STATE.bannerTimer = duration;
+    }
+
+    /* =====================================================================
+       9. UPDATE — SIMULATION, PHYSICS, COLLISIONS, PASSENGERS & EVENTS
+       ===================================================================== */
+    function update(dt) {
+      STATE.time += dt;
+
+      // Gentle cruising animation on Title / Shop screens
+      if (STATE.screen === "TITLE" || STATE.screen === "SHOP") {
+        const cruise = 220;
+        STATE.scrollOffset = (STATE.scrollOffset + cruise * dt) % 120;
+        STATE.player.x = laneCenterX(1) + Math.sin(STATE.time * 0.9) * 14;
+        STATE.player.tilt = Math.cos(STATE.time * 0.9) * 0.025;
+        updateScenery(cruise, dt);
+        return;
+      }
+
+      if (STATE.screen !== "PLAYING") return;
+
+      // Brief impact freeze-frame
+      if (STATE.hitStop > 0) {
+        STATE.hitStop = Math.max(0, STATE.hitStop - dt);
+        STATE.shake = Math.max(0, STATE.shake - dt * 28);
+        return;
+      }
+
+      // Ramp natural cruising speed slowly
+      const maxCruise = getMaxCruiseSpeed();
+      STATE.cruiseSpeed = Math.min(maxCruise, STATE.cruiseSpeed + CONFIG.SPEED_RAMP_PER_SEC * dt);
+
+      if (STATE.slowTimer > 0) STATE.slowTimer = Math.max(0, STATE.slowTimer - dt);
+
+      // Compute effective road speed
+      let targetSpeed = STATE.cruiseSpeed;
+      if (STATE.slowTimer > 0) targetSpeed *= CONFIG.POTHOLE_SLOW_FACTOR;
+      if (STATE.braking) targetSpeed = Math.min(targetSpeed, STATE.cruiseSpeed * CONFIG.BRAKE_FACTOR);
+      const accel = STATE.braking ? 680 : 360;
+      STATE.speed += clamp(targetSpeed - STATE.speed, -accel * dt, accel * dt);
+
+      // Distance & scrolling
+      STATE.scrollOffset = (STATE.scrollOffset + STATE.speed * dt) % 120;
+      STATE.distance += (STATE.speed * dt) / CONFIG.PX_PER_METER;
+
+      // Fuel burn (scales slightly with passenger weight)
+      const burn = (CONFIG.FUEL_DRAIN_PER_SEC + STATE.passengers.length * CONFIG.FUEL_WEIGHT_DRAIN) * dt;
+      STATE.fuel = Math.max(0, STATE.fuel - burn);
+      if (STATE.fuel <= 0) {
+        triggerGameOver("Out of fuel on the road!");
+        return;
+      }
+
+      // Combo decay timer
+      if (STATE.comboTimer > 0) {
+        STATE.comboTimer -= dt;
+        if (STATE.comboTimer <= 0) {
+          STATE.combo = 1.0;
+          STATE.comboTimer = 0;
+        }
+      }
+
+      // Banner timer
+      if (STATE.bannerTimer > 0) STATE.bannerTimer -= dt;
+
+      // Player steering physics (weight slows steering; rain makes it slippery)
+      const p = STATE.player;
+      const targetX = laneCenterX(p.lane);
+      const isRaining = STATE.event && STATE.event.type === "rain";
+      const weightRatio = 1 + STATE.passengers.length * 0.14;
+      const engineHelp = 1 + SAVE.upgrades.engine * 0.06;
+
+      if (isRaining) {
+        const k = (CONFIG.RAIN_STEER_STIFFNESS * engineHelp) / weightRatio;
+        const c = CONFIG.RAIN_STEER_DAMPING / Math.sqrt(weightRatio);
+        const ax = (targetX - p.x) * k - p.vx * c;
+        p.vx += ax * dt;
+        p.x += p.vx * dt;
+        // Faint wet tire streak when sliding fast
+        if (Math.abs(p.vx) > 95 && Math.random() < 0.55) {
+          STATE.skidMarks.push({ x: p.x - 16, y: p.y + 38, a: 0.28 });
+          STATE.skidMarks.push({ x: p.x + 16, y: p.y + 38, a: 0.28 });
+        }
+      } else {
+        const k = (CONFIG.NORMAL_STEER_STIFFNESS * engineHelp) / weightRatio;
+        const c = CONFIG.NORMAL_STEER_DAMPING / Math.sqrt(weightRatio);
+        const ax = (targetX - p.x) * k - p.vx * c;
+        p.vx += ax * dt;
+        p.x += p.vx * dt;
+      }
+      // Clamp inside road edges with soft bounce
+      const minX = CONFIG.ROAD_LEFT + CONFIG.PLAYER_W * 0.45;
+      const maxX = CONFIG.ROAD_RIGHT - CONFIG.PLAYER_W * 0.45;
+      if (p.x < minX) { p.x = minX; p.vx *= -0.2; }
+      if (p.x > maxX) { p.x = maxX; p.vx *= -0.2; }
+      p.tilt = clamp(p.vx * 0.00048, -0.22, 0.22);
+
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+      if (p.flashTimer > 0) p.flashTimer = Math.max(0, p.flashTimer - dt);
+      p.bumpOffset *= Math.pow(0.02, dt);
+      STATE.shake = Math.max(0, STATE.shake - dt * 26);
+
+      // Subtle exhaust puff
+      if (Math.random() < (STATE.braking ? 0.14 : 0.35)) {
+        STATE.particles.push({
+          x: p.x - 16 + (Math.random() - 0.5) * 6,
+          y: p.y + CONFIG.PLAYER_H * 0.48,
+          vx: (Math.random() - 0.5) * 18,
+          vy: STATE.speed * 0.32 + 20,
+          r: 3.5 + Math.random() * 2.5,
+          life: 0.38,
+          maxLife: 0.38,
+          color: isRaining ? "rgba(203,213,225,0.65)" : "rgba(226,232,240,0.5)",
+          kind: "smoke",
+        });
+      }
+
+      // Passengers patience drain
+      for (let i = STATE.passengers.length - 1; i >= 0; i--) {
+        const pax = STATE.passengers[i];
+        pax.patience -= dt;
+        if (pax.patience <= 0) {
+          const destName = CONFIG.DESTINATIONS[pax.dest].name;
+          STATE.passengers.splice(i, 1);
+          STATE.lostCount++;
+          AUDIO.angry();
+          addPopup(p.x, p.y - 44, destName + " left!", "#fca5a5", 14);
+          spawnBurst(p.x, p.y - 20, "#ef4444", 6);
+        }
+      }
+
+      // Spawner timers
+      const speedRatio = STATE.speed / CONFIG.BASE_SPEED;
+      STATE.nextObsTimer -= dt * Math.sqrt(speedRatio);
+      if (STATE.nextObsTimer <= 0) {
+        spawnObstacleWave();
+        const ramp = Math.min(0.28, STATE.distance / 2800);
+        STATE.nextObsTimer = randRange(CONFIG.OBS_MIN_GAP - ramp * 0.35, CONFIG.OBS_MAX_GAP - ramp);
+      }
+
+      STATE.nextPickupTimer -= dt;
+      if (STATE.nextPickupTimer <= 0) {
+        if (STATE.passengers.length < CONFIG.MAX_CAPACITY) {
+          spawnPickupStop();
+        }
+        // Sound system slightly boosts pickup frequency
+        const soundBoost = 1 - SAVE.upgrades.sound * 0.08;
+        STATE.nextPickupTimer = randRange(CONFIG.STOP_PICKUP_MIN, CONFIG.STOP_PICKUP_MAX) * soundBoost;
+      }
+
+      STATE.nextDropTimer -= dt;
+      if (STATE.nextDropTimer <= 0) {
+        if (STATE.passengers.length > 0) {
+          const created = spawnDropoffStop();
+          STATE.nextDropTimer = created ? CONFIG.DROP_STOP_INTERVAL : 1.5;
+        } else {
+          STATE.nextDropTimer = 1.8;
+        }
+      }
+
+      STATE.nextFuelTimer -= dt;
+      if (STATE.nextFuelTimer <= 0) {
+        spawnFuelStop();
+        const fuelFrac = STATE.fuel / STATE.fuelMax;
+        STATE.nextFuelTimer = fuelFrac < 0.45 ? CONFIG.FUEL_LOW_INTERVAL : CONFIG.FUEL_STATION_INTERVAL;
+      }
+
+      // Random events
+      if (!STATE.event) {
+        STATE.nextEventTimer -= dt;
+        if (STATE.nextEventTimer <= 0) {
+          triggerRandomEvent();
+        }
+      } else {
+        updateEvent(dt);
+      }
+
+      // Update stops & check pickups / drop-offs / fuel
+      updateStops(dt);
+
+      // Update obstacles & check collisions
+      updateObstacles(dt);
+
+      // Update rival matatu if active
+      if (STATE.rival) updateRival(dt);
+
+      // Update scenery, skidmarks, rain, particles & popups
+      updateScenery(STATE.speed, dt);
+      updateParticlesAndPopups(dt);
+      updateRain(dt);
+    }
+
+    function updateEvent(dt) {
+      const ev = STATE.event;
+      if (ev.type === "police") {
+        ev.y += STATE.speed * dt;
+        ev.lightPhase += dt * 11;
+        if (!ev.resolved && ev.y >= STATE.player.y - 12) {
+          ev.resolved = true;
+          const safeSpeed = STATE.cruiseSpeed * CONFIG.POLICE_SAFE_RATIO;
+          if (STATE.speed <= safeSpeed + 18) {
+            AUDIO.clear();
+            STATE.player.flashColor = "rgba(34,197,94,0.45)";
+            STATE.player.flashTimer = 0.35;
+            addPopup(STATE.player.x, STATE.player.y - 54, "CHECKPOINT CLEARED!", "#4ade80", 15);
+            showBanner("Checkpoint Cleared — Safe Driving!", "police", 2.0);
+          } else {
+            const fine = Math.min(STATE.earnings, CONFIG.POLICE_FINE);
+            STATE.earnings = Math.max(0, STATE.earnings - fine);
+            STATE.shake = 10;
+            AUDIO.siren();
+            STATE.player.flashColor = "rgba(239,68,68,0.5)";
+            STATE.player.flashTimer = 0.4;
+            addPopup(STATE.player.x, STATE.player.y - 54, fine > 0 ? "-KSh " + fine + " FINE!" : "SLOW DOWN!", "#f87171", 16);
+            showBanner("Speeding Fine! -KSh " + fine, "police", 2.4);
+          }
+        }
+        if (ev.y > viewH + 140) {
+          STATE.event = null;
+          STATE.nextEventTimer = randRange(CONFIG.EVENT_NEXT_MIN, CONFIG.EVENT_NEXT_MAX);
+        }
+      } else if (ev.type === "rain") {
+        ev.remaining -= dt;
+        ev.intensity = ev.remaining > 2.2
+          ? Math.min(1, ev.intensity + dt * 1.4)
+          : Math.max(0, ev.remaining / 2.2);
+        if (ev.remaining <= 0) {
+          STATE.event = null;
+          STATE.rainDrops = [];
+          STATE.nextEventTimer = randRange(CONFIG.EVENT_NEXT_MIN, CONFIG.EVENT_NEXT_MAX);
+        }
+      } else if (ev.type === "rival") {
+        if (ev.resolved && (!STATE.rival || STATE.rival.y < -180 || STATE.rival.y > viewH + 180)) {
+          STATE.event = null;
+          STATE.rival = null;
+          STATE.nextEventTimer = randRange(CONFIG.EVENT_NEXT_MIN, CONFIG.EVENT_NEXT_MAX);
+        }
+      }
+    }
+
+    function updateRival(dt) {
+      const r = STATE.rival;
+      const stop = r.stopRef;
+      if (!stop) {
+        STATE.rival = null;
+        return;
+      }
+
+      if (!r.finished) {
+        // Rival pulls up roughly alongside player, slightly ahead/behind based on player's braking & lane
+        const stopDist = STATE.player.y - (stop.y + stop.h * 0.5);
+        const rivalTargetX = stopDist < 260 ? laneCenterX(stop.lane) : laneCenterX(r.lane);
+
+        // Move rival smoothly relative to screen so it feels like a fair, exciting race
+        const desiredY = stop.y + stop.h * 0.5 + clamp(130 - STATE.distance * 0.01, 45, 110);
+        const rivalSpeed = STATE.speed - (STATE.cruiseSpeed * 0.94 + 14);
+        r.y += rivalSpeed * dt;
+        // Keep rival visible during the chase
+        if (r.y > viewH - 70) r.y -= 145 * dt;
+        if (r.y < 140 && desiredY > 140) r.y += 45 * dt;
+        const prevX = r.x;
+        r.x += (rivalTargetX - r.x) * Math.min(1, dt * 5.2);
+        r.tilt = clamp(((r.x - prevX) / Math.max(0.001, dt)) * 0.0005, -0.18, 0.18);
+
+        // Did rival reach the drop-off bay first?
+        if (r.y <= stop.y + stop.h * 0.7 && Math.abs(r.x - laneCenterX(stop.lane)) < 48) {
+          r.finished = true;
+          r.winner = "rival";
+          if (STATE.event && STATE.event.type === "rival") STATE.event.resolved = true;
+          stop.isRivalTarget = false;
+          AUDIO.horn();
+          addPopup(r.x, r.y - 46, "RIVAL WON!", "#fb923c", 16);
+          showBanner("Rival reached the stop first!", "rival", 2.5);
+        }
+      } else {
+        // Rival zooms ahead off screen
+        r.y -= 260 * dt;
+      }
+    }
+
+    function updateStops(dt) {
+      const p = STATE.player;
+      for (let i = STATE.stops.length - 1; i >= 0; i--) {
+        const s = STATE.stops[i];
+        s.y += STATE.speed * dt;
+
+        // Check if player overlaps this roadside bay
+        if (!s.used) {
+          const inX = Math.abs(p.x - s.x) < (CONFIG.LANE_WIDTH * 0.54);
+          const inY = (p.y + CONFIG.PLAYER_H * 0.42) > s.y && (p.y - CONFIG.PLAYER_H * 0.42) < (s.y + s.h);
+          if (inX && inY) {
+            if (s.kind === "pickup") {
+              handlePickup(s);
+            } else if (s.kind === "dropoff") {
+              handleDropoff(s);
+            } else if (s.kind === "fuel") {
+              handleFuelPickup(s);
+            }
+          }
+        }
+
+        if (s.y > viewH + 180) {
+          if (s.isRivalTarget && STATE.event && STATE.event.type === "rival" && !STATE.event.resolved) {
+            STATE.event.resolved = true;
+            if (STATE.rival) STATE.rival.finished = true;
+          }
+          STATE.stops.splice(i, 1);
+        }
+      }
+    }
+
+    function handlePickup(stop) {
+      let boarded = 0;
+      const basePat = getBasePatience();
+      while (stop.waiting.length > 0 && STATE.passengers.length < CONFIG.MAX_CAPACITY) {
+        const dest = stop.waiting.shift();
+        STATE.passengers.push({
+          id: STATE.nextPaxId++,
+          dest,
+          patience: basePat,
+          maxPatience: basePat,
+          boardedDist: STATE.distance,
+        });
+        boarded++;
+      }
+      if (boarded > 0) {
+        AUDIO.pickup();
+        addPopup(STATE.player.x, STATE.player.y - 50, "+" + boarded + " PAX", "#4ade80", 15);
+        spawnBurst(stop.x, stop.y + stop.h * 0.5, "#4ade80", 8);
+      }
+      if (stop.waiting.length === 0) {
+        stop.used = true;
+      } else if (boarded === 0) {
+        stop.used = true;
+        addPopup(STATE.player.x, STATE.player.y - 50, "FULL 6/6!", "#facc15", 14);
+      }
+    }
+
+    function handleDropoff(stop) {
+      // Check rival race win!
+      if (stop.isRivalTarget && STATE.rival && !STATE.rival.finished) {
+        STATE.rival.finished = true;
+        STATE.rival.winner = "player";
+        stop.isRivalTarget = false;
+        if (STATE.event && STATE.event.type === "rival") STATE.event.resolved = true;
+        STATE.earnings += CONFIG.RIVAL_WIN_BONUS;
+        STATE.combo = Math.min(CONFIG.COMBO_MAX, STATE.combo + CONFIG.COMBO_STEP);
+        STATE.comboTimer = CONFIG.COMBO_WINDOW;
+        STATE.bestCombo = Math.max(STATE.bestCombo, STATE.combo);
+        AUDIO.coin(STATE.combo);
+        addPopup(STATE.player.x, STATE.player.y - 78, "RACE WON! +KSh " + CONFIG.RIVAL_WIN_BONUS, "#facc15", 16);
+        showBanner("Race Won! +KSh " + CONFIG.RIVAL_WIN_BONUS + " Bonus!", "rival", 2.6);
+        spawnBurst(STATE.player.x, STATE.player.y - 30, "#facc15", 16);
+      }
+
+      const matching = STATE.passengers.filter((px) => px.dest === stop.dest);
+      if (matching.length === 0) return;
+
+      stop.used = true;
+      const paxCountBefore = STATE.passengers.length;
+      const loadBonus = 1 + (paxCountBefore - 1) * CONFIG.LOAD_BONUS_PER_PAX;
+
+      // Update combo multiplier
+      if (STATE.comboTimer > 0) {
+        STATE.combo = Math.min(CONFIG.COMBO_MAX, STATE.combo + CONFIG.COMBO_STEP);
+      } else {
+        STATE.combo = 1.0;
+      }
+      STATE.comboTimer = CONFIG.COMBO_WINDOW;
+      STATE.bestCombo = Math.max(STATE.bestCombo, STATE.combo);
+
+      let totalFare = 0;
+      for (const px of matching) {
+        const traveled = Math.max(20, STATE.distance - px.boardedDist);
+        const patRatio = clamp(px.patience / px.maxPatience, 0, 1);
+        const raw = CONFIG.BASE_FARE + traveled * CONFIG.FARE_PER_METER + patRatio * CONFIG.PATIENCE_BONUS_MAX;
+        totalFare += Math.round(raw * loadBonus * STATE.combo);
+      }
+
+      STATE.passengers = STATE.passengers.filter((px) => px.dest !== stop.dest);
+      STATE.earnings += totalFare;
+      STATE.droppedCount += matching.length;
+      STATE.player.flashColor = "rgba(250,204,21,0.4)";
+      STATE.player.flashTimer = 0.25;
+
+      AUDIO.dropoff();
+      AUDIO.coin(STATE.combo);
+      const comboTag = STATE.combo > 1 ? " ×" + STATE.combo.toFixed(1) : "";
+      addPopup(STATE.player.x, STATE.player.y - 54, "+KSh " + totalFare + comboTag, "#facc15", 17);
+      spawnBurst(STATE.player.x, STATE.player.y - 10, "#facc15", 12 + matching.length * 4);
+    }
+
+    function handleFuelPickup(stop) {
+      stop.used = true;
+      const added = Math.min(STATE.fuelMax - STATE.fuel, CONFIG.FUEL_STATION_REFILL);
+      STATE.fuel = Math.min(STATE.fuelMax, STATE.fuel + CONFIG.FUEL_STATION_REFILL);
+      AUDIO.fuel();
+      addPopup(STATE.player.x, STATE.player.y - 50, "+" + Math.round(added) + " FUEL", "#38bdf8", 15);
+      spawnBurst(STATE.player.x, STATE.player.y, "#38bdf8", 10);
+    }
+
+    function updateObstacles(dt) {
+      const p = STATE.player;
+      // Forgiving player hitbox (~86% width/height)
+      const pw = CONFIG.PLAYER_W * 0.43;
+      const ph = CONFIG.PLAYER_H * 0.42;
+
+      for (let i = STATE.obstacles.length - 1; i >= 0; i--) {
+        const o = STATE.obstacles[i];
+        o.y += STATE.speed * o.speedMul * dt;
+        if (o.type === "boda") {
+          o.wobble += dt * 4.5;
+          o.x = laneCenterX(o.lane) + Math.sin(o.wobble) * 5;
+        }
+
+        if (!o.hit) {
+          const ow = o.w * 0.44;
+          const oh = o.h * 0.42;
+          const overlap = Math.abs(p.x - o.x) < (pw + ow) && Math.abs(p.y - o.y) < (ph + oh);
+          if (overlap) {
+            o.hit = true;
+            if (o.type === "pothole") {
+              STATE.slowTimer = CONFIG.POTHOLE_SLOW_TIME;
+              STATE.shake = Math.max(STATE.shake, 5.5);
+              p.bumpOffset = 5;
+              AUDIO.pothole();
+              addPopup(p.x, p.y - 42, "BUMP!", "#cbd5e1", 13);
+              spawnBurst(o.x, o.y, "#78716c", 7);
+            } else if (p.invuln <= 0) {
+              handleCrash(o);
+              if (STATE.screen !== "PLAYING") return;
+            }
+          }
+        }
+
+        if (o.y > viewH + 140) {
+          STATE.obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function handleCrash(obs) {
+      const p = STATE.player;
+      STATE.crashes++;
+      STATE.fuel = Math.max(0, STATE.fuel - CONFIG.FUEL_CRASH_LOSS);
+      STATE.combo = 1.0;
+      STATE.comboTimer = 0;
+      p.invuln = CONFIG.INVULN_TIME;
+      p.flashColor = "rgba(239,68,68,0.65)";
+      p.flashTimer = 0.35;
+      STATE.shake = 14;
+      STATE.hitStop = 0.085;
+      STATE.speed *= 0.65;
+
+      // Lose 1 passenger if any onboard (least patient hops out)
+      if (STATE.passengers.length > 0) {
+        let worstIdx = 0;
+        let worstRatio = 2;
+        for (let i = 0; i < STATE.passengers.length; i++) {
+          const r = STATE.passengers[i].patience / STATE.passengers[i].maxPatience;
+          if (r < worstRatio) { worstRatio = r; worstIdx = i; }
+        }
+        STATE.passengers.splice(worstIdx, 1);
+        STATE.lostCount++;
+        addPopup(p.x, p.y - 60, "CRASH! -1 PAX", "#f87171", 17);
+      } else {
+        addPopup(p.x, p.y - 60, "CRASH!", "#f87171", 17);
+      }
+
+      spawnBurst(obs.x, (obs.y + p.y) * 0.5, "#f97316", 14);
+      spawnBurst(obs.x, (obs.y + p.y) * 0.5, "#fef08a", 8);
+      AUDIO.crash();
+
+      if (STATE.crashes >= CONFIG.MAX_CRASHES) {
+        triggerGameOver("Too many crashes (" + CONFIG.MAX_CRASHES + "/3)!");
+      } else if (STATE.fuel <= 0) {
+        triggerGameOver("Crash drained your last drop of fuel!");
+      }
+    }
+
+    function triggerGameOver(reason) {
+      STATE.screen = "GAMEOVER";
+      STATE.gameOverReason = reason;
+      STATE.braking = false;
+      brakeBtn.classList.remove("pressing", "alert");
+
+      // Save progress
+      SAVE.bank += STATE.earnings;
+      const dist = Math.floor(STATE.distance);
+      if (dist > SAVE.bestDistance) SAVE.bestDistance = dist;
+      if (STATE.earnings > SAVE.bestRunEarnings) SAVE.bestRunEarnings = STATE.earnings;
+      STORAGE.save(SAVE);
+
+      AUDIO.gameover();
+      UI.populateGameOver();
+      UI.showScreen("GAMEOVER");
+    }
+
+    function updateScenery(scrollSpeed, dt) {
+      let minY = viewH;
+      for (let i = STATE.scenery.length - 1; i >= 0; i--) {
+        const sc = STATE.scenery[i];
+        sc.y += scrollSpeed * dt;
+        if (sc.y < minY) minY = sc.y;
+        if (sc.y > viewH + 120) STATE.scenery.splice(i, 1);
+      }
+      if (minY > -40) {
+        spawnSceneryPair(minY - 92);
+      }
+    }
+
+    function updateParticlesAndPopups(dt) {
+      for (let i = STATE.particles.length - 1; i >= 0; i--) {
+        const pt = STATE.particles[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.kind === "spark") {
+          pt.vy += 120 * dt;
+        } else {
+          pt.r += dt * 7;
+        }
+        if (pt.life <= 0) STATE.particles.splice(i, 1);
+      }
+      for (let i = STATE.skidMarks.length - 1; i >= 0; i--) {
+        const sk = STATE.skidMarks[i];
+        sk.y += STATE.speed * dt;
+        sk.a -= dt * 0.45;
+        if (sk.a <= 0 || sk.y > viewH + 20) STATE.skidMarks.splice(i, 1);
+      }
+      for (let i = STATE.popups.length - 1; i >= 0; i--) {
+        const pop = STATE.popups[i];
+        pop.life -= dt;
+        pop.y -= 54 * dt;
+        if (pop.life <= 0) STATE.popups.splice(i, 1);
+      }
+    }
+
+    function updateRain(dt) {
+      const ev = STATE.event;
+      const intensity = ev && ev.type === "rain" ? ev.intensity : 0;
+      if (intensity > 0) {
+        const targetCount = Math.floor(68 * intensity);
+        while (STATE.rainDrops.length < targetCount) {
+          STATE.rainDrops.push({
+            x: Math.random() * (viewW + 80),
+            y: Math.random() * viewH,
+            len: 14 + Math.random() * 14,
+            sp: 520 + Math.random() * 240,
+          });
+        }
+      }
+      for (let i = STATE.rainDrops.length - 1; i >= 0; i--) {
+        const d = STATE.rainDrops[i];
+        d.x -= 95 * dt;
+        d.y += d.sp * dt;
+        if (d.y > viewH + 20 || d.x < -30) {
+          if (intensity > 0.05) {
+            d.x = Math.random() * (viewW + 100);
+            d.y = -20;
+          } else {
+            STATE.rainDrops.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    function addPopup(x, y, text, color = "#facc15", size = 15) {
+      STATE.popups.push({
+        x: clamp(x, 76, viewW - 76),
+        y,
+        text,
+        color,
+        size,
+        life: 0.95,
+        maxLife: 0.95,
+      });
+    }
+
+    function spawnBurst(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 65 + Math.random() * 120;
+        STATE.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          r: 2.5 + Math.random() * 3.5,
+          life: 0.4 + Math.random() * 0.25,
+          maxLife: 0.65,
+          color,
+          kind: "spark",
+        });
+      }
+    }
+
+    /* =====================================================================
+       10. RENDER — VIBRANT KENYAN MATATU CANVAS ART (SIMPLE SHAPES)
+       ===================================================================== */
+    function render() {
+      ctx.save();
+      ctx.scale(dpr * scale, dpr * scale);
+
+      // Subtle screen shake
+      if (STATE.shake > 0.3) {
+        const sx = (Math.random() - 0.5) * STATE.shake;
+        const sy = (Math.random() - 0.5) * STATE.shake;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. Roadside red-ochre Nairobi earth
+      ctx.fillStyle = "#b85d3c";
+      ctx.fillRect(-16, -16, viewW + 32, viewH + 32);
+
+      // Subtle earth stripes for crisp sense of motion
+      ctx.fillStyle = "rgba(0,0,0,0.06)";
+      for (let y = (STATE.scrollOffset % 120) - 120; y < viewH + 120; y += 120) {
+        ctx.fillRect(0, y, CONFIG.ROAD_LEFT, 48);
+        ctx.fillRect(CONFIG.ROAD_RIGHT, y, viewW - CONFIG.ROAD_RIGHT, 48);
+      }
+
+      // 2. Concrete curbs + asphalt road
+      drawRoad();
+
+      // 3. Roadside scenery (behind/beside stops)
+      drawScenery();
+
+      // 4. Wet skid marks
+      for (const sk of STATE.skidMarks) {
+        ctx.fillStyle = "rgba(15, 23, 42, " + sk.a.toFixed(2) + ")";
+        ctx.fillRect(sk.x - 3, sk.y, 6, 16);
+      }
+
+      // 5. Stops (pickup bays, drop-off bays, fuel stations)
+      for (const s of STATE.stops) {
+        drawStop(s);
+      }
+
+      // 6. Potholes (drawn flat on road beneath vehicles)
+      for (const o of STATE.obstacles) {
+        if (o.type === "pothole") drawPothole(o);
+      }
+
+      // 7. Police checkpoint barrier
+      if (STATE.event && STATE.event.type === "police") {
+        drawPoliceCheckpoint(STATE.event);
+      }
+
+      // 8. Destination lead-in arrows on asphalt for onboard passengers
+      drawUpcomingStopHints();
+
+      // 9. Vehicles (cars, boda bodas, rival matatu)
+      for (const o of STATE.obstacles) {
+        if (o.type === "boda") drawBoda(o);
+        else if (o.type === "car") drawCar(o);
+      }
+
+      if (STATE.rival) {
+        drawRivalMatatu(STATE.rival);
+      }
+
+      // 10. Player Matatu
+      drawPlayerMatatu();
+
+      // 11. Particles & floating popups
+      drawParticles();
+      drawPopups();
+
+      // 12. Rain overlay
+      if (STATE.event && STATE.event.type === "rain" && STATE.event.intensity > 0.01) {
+        drawRain(STATE.event.intensity);
+      }
+
+      ctx.restore();
+    }
+
+    function drawRoad() {
+      // Shoulder concrete curbing
+      ctx.fillStyle = "#d6d3d1";
+      ctx.fillRect(CONFIG.ROAD_LEFT - 8, 0, 8, viewH);
+      ctx.fillRect(CONFIG.ROAD_RIGHT, 0, 8, viewH);
+
+      // Asphalt surface
+      ctx.fillStyle = "#2d3038";
+      ctx.fillRect(CONFIG.ROAD_LEFT, 0, CONFIG.ROAD_RIGHT - CONFIG.ROAD_LEFT, viewH);
+
+      // Wet sheen during rain
+      if (STATE.event && STATE.event.type === "rain") {
+        ctx.fillStyle = "rgba(56, 189, 248, " + (0.09 * STATE.event.intensity).toFixed(3) + ")";
+        ctx.fillRect(CONFIG.ROAD_LEFT, 0, CONFIG.ROAD_RIGHT - CONFIG.ROAD_LEFT, viewH);
+      }
+
+      // Subtle tire-wear track shading in each lane
+      ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+      for (let l = 0; l < CONFIG.LANE_COUNT; l++) {
+        const cx = laneCenterX(l);
+        ctx.fillRect(cx - 24, 0, 12, viewH);
+        ctx.fillRect(cx + 12, 0, 12, viewH);
+      }
+
+      // Solid white outer lane lines
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillRect(CONFIG.ROAD_LEFT + 3, 0, 4, viewH);
+      ctx.fillRect(CONFIG.ROAD_RIGHT - 7, 0, 4, viewH);
+
+      // Dashed yellow Nairobi lane dividers
+      ctx.fillStyle = "#facc15";
+      const dashLen = 46;
+      const period = 120;
+      const startY = (STATE.scrollOffset % period) - period;
+      for (let l = 1; l < CONFIG.LANE_COUNT; l++) {
+        const lx = CONFIG.ROAD_LEFT + l * CONFIG.LANE_WIDTH - 2.5;
+        for (let y = startY; y < viewH + period; y += period) {
+          ctx.fillRect(lx, y, 5, dashLen);
+        }
+      }
+    }
+
+    function drawScenery() {
+      for (const sc of STATE.scenery) {
+        if (sc.type === "tree") {
+          ctx.fillStyle = "rgba(0,0,0,0.22)";
+          ctx.beginPath();
+          ctx.arc(sc.x + 3, sc.y + 4, sc.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = sc.color;
+          ctx.beginPath();
+          ctx.arc(sc.x, sc.y, sc.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#59b551";
+          ctx.beginPath();
+          ctx.arc(sc.x - sc.size * 0.25, sc.y - sc.size * 0.25, sc.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sc.type === "duka") {
+          ctx.fillStyle = "rgba(0,0,0,0.24)";
+          ctx.fillRect(sc.x + 3, sc.y + 4, sc.w, sc.h);
+          ctx.fillStyle = sc.roof;
+          ctx.fillRect(sc.x, sc.y, sc.w, sc.h);
+          // Corrugated tin lines
+          ctx.fillStyle = "rgba(255,255,255,0.2)";
+          for (let rx = sc.x + 5; rx < sc.x + sc.w - 3; rx += 7) {
+            ctx.fillRect(rx, sc.y, 2, sc.h);
+          }
+          // Bright trim strip facing the road
+          ctx.fillStyle = "#facc15";
+          const trimX = sc.side < 0 ? sc.x + sc.w - 4 : sc.x;
+          ctx.fillRect(trimX, sc.y, 4, sc.h);
+        } else if (sc.type === "shrub") {
+          ctx.fillStyle = sc.color;
+          ctx.beginPath();
+          ctx.arc(sc.x, sc.y, sc.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sc.type === "pole") {
+          ctx.fillStyle = "#374151";
+          ctx.beginPath();
+          ctx.arc(sc.x, sc.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath();
+          ctx.arc(sc.x, sc.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawStop(s) {
+      const leftSide = s.lane === 0;
+      const laneLeft = CONFIG.ROAD_LEFT + s.lane * CONFIG.LANE_WIDTH;
+
+      if (s.kind === "pickup") {
+        // Pickup bay painted on road
+        ctx.fillStyle = s.used ? "rgba(34, 197, 94, 0.1)" : "rgba(34, 197, 94, 0.24)";
+        ctx.fillRect(laneLeft + 4, s.y, CONFIG.LANE_WIDTH - 8, s.h);
+        ctx.strokeStyle = s.used ? "rgba(187,247,208,0.35)" : "#4ade80";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(laneLeft + 6, s.y + 2, CONFIG.LANE_WIDTH - 12, s.h - 4);
+
+        // Striped curb marker
+        const curbX = leftSide ? CONFIG.ROAD_LEFT - 10 : CONFIG.ROAD_RIGHT;
+        for (let y = s.y; y < s.y + s.h; y += 22) {
+          ctx.fillStyle = Math.floor((y - s.y) / 22) % 2 === 0 ? "#22c55e" : "#ffffff";
+          ctx.fillRect(curbX, y, 10, Math.min(22, s.y + s.h - y));
+        }
+
+        // Painted label
+        if (!s.used) {
+          ctx.fillStyle = "rgba(255,255,255,0.86)";
+          ctx.font = "900 13px Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("PICK UP", s.x, s.y + s.h * 0.5);
+        }
+
+        // Waiting passengers on roadside sidewalk
+        const pxBase = leftSide ? CONFIG.ROAD_LEFT - 28 : CONFIG.ROAD_RIGHT + 28;
+        s.waiting.forEach((dest, idx) => {
+          const py = s.y + 34 + idx * 42;
+          const wave = Math.sin(STATE.time * 7 + idx * 1.5) * 3;
+          const dInfo = CONFIG.DESTINATIONS[dest];
+          // Body / shoulders
+          ctx.fillStyle = dInfo.color;
+          ctx.beginPath();
+          ctx.arc(pxBase, py, 10, 0, Math.PI * 2);
+          ctx.fill();
+          // Head
+          ctx.fillStyle = "#5c3a21";
+          ctx.beginPath();
+          ctx.arc(pxBase, py - 2, 6, 0, Math.PI * 2);
+          ctx.fill();
+          // Waving hand dot
+          ctx.fillStyle = "#8d5524";
+          ctx.beginPath();
+          ctx.arc(pxBase + (leftSide ? 11 : -11), py - 4 + wave, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Destination mini icon badge
+          drawDestIcon(pxBase + (leftSide ? -14 : 14), py, dest, 10);
+        });
+      } else if (s.kind === "dropoff") {
+        const dInfo = CONFIG.DESTINATIONS[s.dest];
+        ctx.fillStyle = s.used ? "rgba(255,255,255,0.06)" : hexToRgba(dInfo.color, 0.28);
+        ctx.fillRect(laneLeft + 4, s.y, CONFIG.LANE_WIDTH - 8, s.h);
+        ctx.strokeStyle = s.used ? "rgba(255,255,255,0.22)" : dInfo.light;
+        ctx.lineWidth = s.isRivalTarget ? 4.5 : 3;
+        ctx.strokeRect(laneLeft + 6, s.y + 2, CONFIG.LANE_WIDTH - 12, s.h - 4);
+
+        // Pulsing ring if rival race target
+        if (s.isRivalTarget) {
+          const pulse = 0.5 + 0.5 * Math.sin(STATE.time * 10);
+          ctx.strokeStyle = "rgba(250,204,21," + (0.4 + pulse * 0.6).toFixed(2) + ")";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(laneLeft + 1, s.y - 3, CONFIG.LANE_WIDTH - 2, s.h + 6);
+        }
+
+        // Giant ground destination icon
+        drawDestIcon(s.x, s.y + s.h * 0.45, s.dest, 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 12px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.isRivalTarget ? "RACE!" : dInfo.name.toUpperCase(), s.x, s.y + s.h * 0.78);
+
+        // Roadside awning canopy
+        const canX = leftSide ? 2 : CONFIG.ROAD_RIGHT + 8;
+        ctx.fillStyle = dInfo.color;
+        roundRect(ctx, canX, s.y + 22, 44, s.h - 44, 6);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(canX + 4, s.y + 28, 36, 5);
+        ctx.fillRect(canX + 4, s.y + s.h - 33, 36, 5);
+      } else if (s.kind === "fuel") {
+        ctx.fillStyle = s.used ? "rgba(56, 189, 248, 0.08)" : "rgba(249, 115, 22, 0.25)";
+        ctx.fillRect(laneLeft + 4, s.y, CONFIG.LANE_WIDTH - 8, s.h);
+        ctx.strokeStyle = s.used ? "rgba(255,255,255,0.2)" : "#fb923c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(laneLeft + 6, s.y + 2, CONFIG.LANE_WIDTH - 12, s.h - 4);
+
+        // Pump icon on road
+        drawFuelIcon(s.x, s.y + s.h * 0.46, 20);
+        ctx.fillStyle = "#fff7ed";
+        ctx.font = "900 12px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("FUEL", s.x, s.y + s.h * 0.78);
+
+        // Petrol station canopy on shoulder
+        const canX = leftSide ? 2 : CONFIG.ROAD_RIGHT + 8;
+        ctx.fillStyle = "#ea580c";
+        roundRect(ctx, canX, s.y + 18, 44, s.h - 36, 6);
+        ctx.fill();
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(canX + 5, s.y + 26, 34, 8);
+        ctx.fillRect(canX + 5, s.y + s.h - 34, 34, 8);
+      }
+    }
+
+    function drawUpcomingStopHints() {
+      // Draw subtle chevrons at top edge for off-screen upcoming drop-off/fuel stops
+      for (const s of STATE.stops) {
+        if (s.used || s.y + s.h > 0 || s.y < -900) continue;
+        if (s.kind !== "dropoff" && s.kind !== "fuel") continue;
+        if (s.kind === "dropoff" && !s.isRivalTarget && !STATE.passengers.some((p) => p.dest === s.dest)) continue;
+        const color = s.kind === "fuel" ? "#f97316" : CONFIG.DESTINATIONS[s.dest].color;
+        const cx = s.x;
+        const hy = 114;
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(cx, hy - 14);
+        ctx.lineTo(cx - 16, hy + 8);
+        ctx.lineTo(cx + 16, hy + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawPoliceCheckpoint(ev) {
+      const y = ev.y;
+      if (y < -120 || y > viewH + 120) return;
+
+      // Rumble strip painted across the road
+      const sq = 16;
+      for (let x = CONFIG.ROAD_LEFT; x < CONFIG.ROAD_RIGHT; x += sq) {
+        const idx = Math.floor((x - CONFIG.ROAD_LEFT) / sq);
+        ctx.fillStyle = idx % 2 === 0 ? "#ef4444" : "#ffffff";
+        ctx.fillRect(x, y - 6, Math.min(sq, CONFIG.ROAD_RIGHT - x), 12);
+      }
+
+      // Flashing police cones/beacons on both curbs
+      const redOn = Math.sin(ev.lightPhase) > 0;
+      ctx.fillStyle = redOn ? "#ef4444" : "#3b82f6";
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_LEFT - 14, y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = redOn ? "#3b82f6" : "#ef4444";
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_RIGHT + 14, y, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ground halo
+      ctx.fillStyle = redOn ? "rgba(239,68,68,0.28)" : "rgba(59,130,246,0.28)";
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_LEFT - 14, y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_RIGHT + 14, y, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Officer icon on right curb
+      ctx.fillStyle = "#1e3a8a";
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_RIGHT + 28, y - 22, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(CONFIG.ROAD_RIGHT + 28, y - 22, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Text painted on asphalt ahead of line
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "900 13px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("POLICE — SLOW", viewW * 0.5, y + 26);
+    }
+
+    function drawPothole(o) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.fillStyle = "#4b5563";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, o.w * 0.52, o.h * 0.52, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111317";
+      ctx.beginPath();
+      ctx.ellipse(-2, 1, o.w * 0.41, o.h * 0.39, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      // Rainwater glint inside crater
+      ctx.fillStyle = STATE.event && STATE.event.type === "rain" ? "rgba(56,189,248,0.45)" : "rgba(100,116,139,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(4, -3, o.w * 0.22, o.h * 0.17, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBoda(o) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(3, 4, 13, 27, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Wheels
+      ctx.fillStyle = "#0f172a";
+      roundRect(ctx, -4, -27, 8, 16, 3);
+      ctx.fill();
+      roundRect(ctx, -4, 11, 8, 16, 3);
+      ctx.fill();
+      // Frame & handlebars
+      ctx.fillStyle = o.color;
+      roundRect(ctx, -6, -15, 12, 30, 5);
+      ctx.fill();
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(-14, -14, 28, 4);
+      // Rider in reflective vest
+      ctx.fillStyle = o.jacket;
+      roundRect(ctx, -10, -6, 20, 17, 7);
+      ctx.fill();
+      // Helmet
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.arc(0, -1, 7, 0, Math.PI * 2);
+      ctx.fill();
+      // Red taillight
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-3, 23, 6, 4);
+      ctx.restore();
+    }
+
+    function drawCar(o) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      const hw = o.w * 0.5;
+      const hh = o.h * 0.5;
+      // Drop shadow
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      roundRect(ctx, -hw + 4, -hh + 5, o.w, o.h, 11);
+      ctx.fill();
+      // Tires
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(-hw - 2, -hh + 14, 6, 18);
+      ctx.fillRect(hw - 4, -hh + 14, 6, 18);
+      ctx.fillRect(-hw - 2, hh - 30, 6, 18);
+      ctx.fillRect(hw - 4, hh - 30, 6, 18);
+      // Body
+      ctx.fillStyle = o.color;
+      roundRect(ctx, -hw, -hh, o.w, o.h, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Front & rear windshields
+      ctx.fillStyle = "#1e293b";
+      roundRect(ctx, -hw + 6, -hh + 18, o.w - 12, 16, 4);
+      ctx.fill();
+      roundRect(ctx, -hw + 7, hh - 26, o.w - 14, 12, 4);
+      ctx.fill();
+      // Roof
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      roundRect(ctx, -hw + 8, -hh + 36, o.w - 16, 26, 4);
+      ctx.fill();
+      // Headlights & taillights
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(-hw + 6, -hh + 2, 10, 4);
+      ctx.fillRect(hw - 16, -hh + 2, 10, 4);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-hw + 6, hh - 6, 11, 4);
+      ctx.fillRect(hw - 17, hh - 6, 11, 4);
+      ctx.restore();
+    }
+
+    function drawMatatuShape(targetCtx, x, y, w, h, paint, options = {}) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      if (options.tilt) targetCtx.rotate(options.tilt);
+      const hw = w * 0.5;
+      const hh = h * 0.5;
+
+      // Ground shadow
+      targetCtx.fillStyle = "rgba(0,0,0,0.36)";
+      roundRect(targetCtx, -hw + 4, -hh + 6, w, h, 10);
+      targetCtx.fill();
+
+      // Headlight beams on road
+      if (options.beams) {
+        const grad = targetCtx.createLinearGradient(0, -hh, 0, -hh - 54);
+        grad.addColorStop(0, "rgba(254, 240, 138, 0.34)");
+        grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+        targetCtx.fillStyle = grad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-hw + 6, -hh);
+        targetCtx.lineTo(-hw - 14, -hh - 54);
+        targetCtx.lineTo(hw + 14, -hh - 54);
+        targetCtx.lineTo(hw - 6, -hh);
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+
+      // Tires
+      targetCtx.fillStyle = "#09090b";
+      targetCtx.fillRect(-hw - 3, -hh + 14, 6, 20);
+      targetCtx.fillRect(hw - 3, -hh + 14, 6, 20);
+      targetCtx.fillRect(-hw - 3, hh - 32, 6, 20);
+      targetCtx.fillRect(hw - 3, hh - 32, 6, 20);
+
+      // Side mirrors
+      targetCtx.fillStyle = paint.trim;
+      targetCtx.fillRect(-hw - 5, -hh + 16, 6, 4);
+      targetCtx.fillRect(hw - 1, -hh + 16, 6, 4);
+
+      // Main Matatu Body
+      targetCtx.fillStyle = paint.base;
+      roundRect(targetCtx, -hw, -hh, w, h, 9);
+      targetCtx.fill();
+
+      // Clip interior art pattern cleanly inside chassis
+      targetCtx.save();
+      roundRect(targetCtx, -hw, -hh, w, h, 9);
+      targetCtx.clip();
+
+      if (paint.pattern === "chevron") {
+        targetCtx.fillStyle = paint.stripe1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-hw, -hh + 34);
+        targetCtx.lineTo(0, -hh + 16);
+        targetCtx.lineTo(hw, -hh + 34);
+        targetCtx.lineTo(hw, -hh + 48);
+        targetCtx.lineTo(0, -hh + 30);
+        targetCtx.lineTo(-hw, -hh + 48);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.fillStyle = paint.stripe2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-hw, hh - 34);
+        targetCtx.lineTo(0, hh - 16);
+        targetCtx.lineTo(hw, hh - 34);
+        targetCtx.lineTo(hw, hh - 18);
+        targetCtx.lineTo(0, hh);
+        targetCtx.lineTo(-hw, hh - 18);
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (paint.pattern === "bars") {
+        targetCtx.fillStyle = paint.stripe1;
+        targetCtx.fillRect(-hw, -hh, 11, h);
+        targetCtx.fillRect(hw - 11, -hh, 11, h);
+        targetCtx.fillStyle = paint.stripe2;
+        targetCtx.fillRect(-hw + 11, -hh, 5, h);
+        targetCtx.fillRect(hw - 16, -hh, 5, h);
+      } else if (paint.pattern === "diamond") {
+        targetCtx.fillStyle = paint.stripe1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -hh + 12);
+        targetCtx.lineTo(hw - 4, 0);
+        targetCtx.lineTo(0, hh - 12);
+        targetCtx.lineTo(-hw + 4, 0);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = paint.stripe2;
+        targetCtx.fillRect(-hw, -6, w, 12);
+      } else {
+        // zigzag
+        targetCtx.fillStyle = paint.stripe1;
+        targetCtx.fillRect(-hw, -hh + 18, w, 12);
+        targetCtx.fillRect(-hw, hh - 34, w, 12);
+        targetCtx.fillStyle = paint.stripe2;
+        targetCtx.fillRect(-hw, -8, w, 16);
+      }
+
+      // Outer body dark outline
+      targetCtx.strokeStyle = paint.trim;
+      targetCtx.lineWidth = 3;
+      roundRect(targetCtx, -hw, -hh, w, h, 9);
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      // Windshield (front) & rear window
+      targetCtx.fillStyle = "#0f172a";
+      roundRect(targetCtx, -hw + 5, -hh + 8, w - 10, 18, 4);
+      targetCtx.fill();
+      // Windshield glare stripe
+      targetCtx.fillStyle = "rgba(255,255,255,0.28)";
+      targetCtx.fillRect(-hw + 9, -hh + 11, w - 24, 4);
+      // Rear window
+      targetCtx.fillStyle = "#0f172a";
+      roundRect(targetCtx, -hw + 7, hh - 14, w - 14, 8, 3);
+      targetCtx.fill();
+
+      // Roof rack panel
+      targetCtx.fillStyle = paint.roof;
+      roundRect(targetCtx, -hw + 7, -hh + 31, w - 14, h - 50, 5);
+      targetCtx.fill();
+      targetCtx.strokeStyle = paint.trim;
+      targetCtx.lineWidth = 1.6;
+      targetCtx.stroke();
+
+      // Roof speaker pods (grow with Sound System upgrade!)
+      const soundLvl = options.soundLevel || 0;
+      if (soundLvl > 0) {
+        const spSize = 4 + soundLvl * 0.7;
+        targetCtx.fillStyle = "#18181b";
+        targetCtx.beginPath();
+        targetCtx.arc(-9, hh - 32, spSize, 0, Math.PI * 2);
+        targetCtx.arc(9, hh - 32, spSize, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = "#22d3ee";
+        targetCtx.beginPath();
+        targetCtx.arc(-9, hh - 32, spSize * 0.45, 0, Math.PI * 2);
+        targetCtx.arc(9, hh - 32, spSize * 0.45, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Draw passenger seat dots inside roof strip (visual capacity readout!)
+      if (options.passengers) {
+        const cols = 2;
+        for (let i = 0; i < CONFIG.MAX_CAPACITY; i++) {
+          const row = Math.floor(i / cols);
+          const col = i % cols;
+          const dx = col === 0 ? -9 : 9;
+          const dy = -12 + row * 12;
+          if (i < options.passengers.length) {
+            const px = options.passengers[i];
+            targetCtx.fillStyle = CONFIG.DESTINATIONS[px.dest].color;
+            targetCtx.beginPath();
+            targetCtx.arc(dx, dy, 4.6, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = "#fff";
+            targetCtx.lineWidth = 1.2;
+            targetCtx.stroke();
+          } else {
+            targetCtx.fillStyle = "rgba(15,23,42,0.16)";
+            targetCtx.beginPath();
+            targetCtx.arc(dx, dy, 3.6, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+        }
+      }
+
+      // Headlights
+      targetCtx.fillStyle = "#fef9c3";
+      targetCtx.fillRect(-hw + 6, -hh + 1, 12, 4);
+      targetCtx.fillRect(hw - 18, -hh + 1, 12, 4);
+
+      // Taillights / bright brake glow
+      targetCtx.fillStyle = options.braking ? "#ff2d2d" : "#dc2626";
+      targetCtx.fillRect(-hw + 6, hh - 5, 13, 4);
+      targetCtx.fillRect(hw - 19, hh - 5, 13, 4);
+      if (options.braking) {
+        targetCtx.fillStyle = "rgba(239, 68, 68, 0.35)";
+        targetCtx.beginPath();
+        targetCtx.arc(-hw + 12, hh, 13, 0, Math.PI * 2);
+        targetCtx.arc(hw - 12, hh, 13, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Flash tint feedback (crash, clear, fare)
+      if (options.flashColor) {
+        targetCtx.fillStyle = options.flashColor;
+        roundRect(targetCtx, -hw, -hh, w, h, 9);
+        targetCtx.fill();
+      }
+
+      targetCtx.restore();
+    }
+
+    function drawPlayerMatatu() {
+      const p = STATE.player;
+      if (p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+      }
+      drawMatatuShape(ctx, p.x, p.y + p.bumpOffset, CONFIG.PLAYER_W, CONFIG.PLAYER_H, getEquippedPaint(), {
+        tilt: p.tilt,
+        braking: STATE.braking,
+        beams: STATE.screen === "PLAYING",
+        passengers: STATE.screen === "PLAYING" ? STATE.passengers : null,
+        soundLevel: SAVE.upgrades.sound,
+        flashColor: p.flashTimer > 0 ? p.flashColor : null,
+      });
+      if (p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0) {
+        ctx.restore();
+      }
+
+      // "YOU" tag during rival race
+      if (STATE.rival && !STATE.rival.finished) {
+        ctx.fillStyle = "#facc15";
+        ctx.font = "900 10px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("YOU", p.x, p.y - CONFIG.PLAYER_H * 0.5 - 8);
+      }
+    }
+
+    function drawRivalMatatu(r) {
+      const rivalPaint = {
+        base: "#ea580c",
+        stripe1: "#111827",
+        stripe2: "#22d3ee",
+        roof: "#ffedd5",
+        trim: "#0f172a",
+        pattern: "diamond",
+      };
+      drawMatatuShape(ctx, r.x, r.y, 56, 102, rivalPaint, {
+        tilt: r.tilt || 0,
+        braking: false,
+        beams: true,
+        soundLevel: 2,
+      });
+      // Tag
+      ctx.fillStyle = "#fb923c";
+      ctx.font = "900 10px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("RIVAL", r.x, r.y - 59);
+    }
+
+    function drawDestIcon(x, y, dest, r) {
+      const d = CONFIG.DESTINATIONS[dest];
+      ctx.save();
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#ffffff";
+      if (dest === "hospital") {
+        // Bold medical cross
+        const w = r * 0.34;
+        const l = r * 0.62;
+        ctx.fillRect(x - w * 0.5, y - l, w, l * 2);
+        ctx.fillRect(x - l, y - w * 0.5, l * 2, w);
+      } else if (dest === "market") {
+        // Simple basket shape
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.55, y - r * 0.05);
+        ctx.lineTo(x + r * 0.55, y - r * 0.05);
+        ctx.lineTo(x + r * 0.4, y + r * 0.48);
+        ctx.lineTo(x - r * 0.4, y + r * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, r * 0.15);
+        ctx.beginPath();
+        ctx.arc(x, y - r * 0.05, r * 0.3, Math.PI, 0);
+        ctx.stroke();
+      } else {
+        // School open book / roof chevron
+        ctx.fillRect(x - r * 0.5, y - r * 0.32, r * 0.45, r * 0.66);
+        ctx.fillRect(x + r * 0.05, y - r * 0.32, r * 0.45, r * 0.66);
+      }
+      ctx.restore();
+    }
+
+    function drawFuelIcon(x, y, r) {
+      ctx.save();
+      ctx.fillStyle = "#ea580c";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // Jerrycan / pump rectangle
+      ctx.fillStyle = "#fff";
+      roundRect(ctx, x - r * 0.36, y - r * 0.44, r * 0.62, r * 0.88, 2);
+      ctx.fill();
+      ctx.fillStyle = "#ea580c";
+      ctx.fillRect(x - r * 0.24, y - r * 0.3, r * 0.38, r * 0.28);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x + r * 0.28, y - r * 0.1);
+      ctx.lineTo(x + r * 0.44, y - r * 0.1);
+      ctx.lineTo(x + r * 0.44, y + r * 0.3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const pt of STATE.particles) {
+        const a = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPopups() {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const pop of STATE.popups) {
+        const a = clamp(pop.life / (pop.maxLife * 0.5), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.font = "900 " + pop.size + "px Arial, sans-serif";
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.lineWidth = 4;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function drawRain(intensity) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, " + (0.22 * intensity).toFixed(3) + ")";
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.strokeStyle = "rgba(224, 242, 254, " + (0.55 * intensity).toFixed(3) + ")";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (const d of STATE.rainDrops) {
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - 4, d.y + d.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function hexToRgba(hex, alpha) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
+    }
+
+    /* =====================================================================
+       11. UPGRADE SHOP & LIVE MINI-CANVAS PREVIEW
+       ===================================================================== */
+    function renderShop() {
+      const paint = getEquippedPaint();
+      document.getElementById("shop-bank").textContent = "KSh " + SAVE.bank.toLocaleString();
+      document.getElementById("preview-name").textContent = paint.name;
+      document.getElementById("preview-desc").textContent = paint.desc;
+
+      // Render rotated horizontal top-down preview on mini canvas
+      pCtx.clearRect(0, 0, 248, 152);
+      pCtx.fillStyle = "#2d3038";
+      pCtx.fillRect(0, 0, 248, 152);
+      // Road lane stripes
+      pCtx.fillStyle = "rgba(250,204,21,0.7)";
+      pCtx.fillRect(10, 73, 38, 6);
+      pCtx.fillRect(200, 73, 38, 6);
+      pCtx.save();
+      pCtx.translate(124, 76);
+      pCtx.rotate(Math.PI / 2);
+      drawMatatuShape(pCtx, 0, 0, 68, 128, paint, {
+        beams: false,
+        soundLevel: SAVE.upgrades.sound,
+      });
+      pCtx.restore();
+
+      // Upgrade rows
+      const list = document.getElementById("upgrade-list");
+      list.innerHTML = "";
+      for (const up of CONFIG.UPGRADES) {
+        const lvl = SAVE.upgrades[up.id] || 0;
+        const isMax = lvl >= up.maxLevel;
+        const cost = isMax ? 0 : up.costs[lvl];
+        const canAfford = !isMax && SAVE.bank >= cost;
+
+        const row = document.createElement("div");
+        row.className = "upgrade-row";
+
+        let pips = "";
+        for (let i = 0; i < up.maxLevel; i++) {
+          pips += '<span class="level-pip' + (i < lvl ? " filled" : "") + '"></span>';
+        }
+
+        row.innerHTML =
+          '<div class="upgrade-info">' +
+            '<p class="upgrade-name">' + up.name + ' <span style="color:#facc15;font-size:12px;">Lv.' + lvl + '/' + up.maxLevel + '</span></p>' +
+            '<p class="upgrade-desc">' + up.desc + '</p>' +
+            '<div class="level-pips">' + pips + '</div>' +
+          '</div>';
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "buy-btn";
+        btn.textContent = isMax ? "MAX" : "KSh " + cost;
+        btn.disabled = isMax || !canAfford;
+        btn.addEventListener("click", () => {
+          AUDIO.unlock();
+          if (isMax || SAVE.bank < cost) return;
+          SAVE.bank -= cost;
+          SAVE.upgrades[up.id] = lvl + 1;
+          STORAGE.save(SAVE);
+          AUDIO.buy();
+          renderShop();
+          UI.refreshTitleStats();
+        });
+
+        row.appendChild(btn);
+        list.appendChild(row);
+      }
+
+      // Paint swatches
+      const grid = document.getElementById("paint-grid");
+      grid.innerHTML = "";
+      for (const pt of CONFIG.PAINTS) {
+        const owned = SAVE.unlockedPaints.includes(pt.id);
+        const equipped = SAVE.equippedPaint === pt.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "paint-btn" + (equipped ? " equipped" : "");
+        const statusText = equipped ? "Equipped" : owned ? "Select" : "KSh " + pt.price;
+        btn.innerHTML =
+          '<span class="paint-swatch" style="background:linear-gradient(135deg,' + pt.base + ' 0%,' + pt.base + ' 45%,' + pt.stripe1 + ' 45%,' + pt.stripe1 + ' 72%,' + pt.stripe2 + ' 72%);"></span>' +
+          '<span class="paint-meta">' +
+            '<div class="paint-name">' + pt.name + '</div>' +
+            '<div class="paint-status">' + statusText + '</div>' +
+          '</span>';
+        btn.addEventListener("click", () => {
+          AUDIO.unlock();
+          if (owned) {
+            SAVE.equippedPaint = pt.id;
+            STORAGE.save(SAVE);
+            AUDIO.pickup();
+            renderShop();
+          } else if (SAVE.bank >= pt.price) {
+            SAVE.bank -= pt.price;
+            SAVE.unlockedPaints.push(pt.id);
+            SAVE.equippedPaint = pt.id;
+            STORAGE.save(SAVE);
+            AUDIO.buy();
+            renderShop();
+            UI.refreshTitleStats();
+          } else {
+            AUDIO.angry();
+          }
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    /* =====================================================================
+       12. UI CONTROLLER — SCREENS, THROTTLED HUD & BUTTON HANDLERS
+       ===================================================================== */
+    const hudCache = { cash: -1, fuel: -1, crashes: -1, pax: -1, combo: "", banner: "" };
+
+    const UI = {
+      screens: {
+        TITLE: document.getElementById("screen-title"),
+        PAUSED: document.getElementById("screen-pause"),
+        GAMEOVER: document.getElementById("screen-gameover"),
+        SHOP: document.getElementById("screen-shop"),
+      },
+      showScreen(name) {
+        for (const [k, el] of Object.entries(this.screens)) {
+          el.classList.toggle("hidden", k !== name);
+        }
+        const playing = name === "PLAYING";
+        document.getElementById("hud").classList.toggle("hidden", !playing && name !== "PAUSED");
+        document.getElementById("brake-wrap").classList.toggle("show", playing);
+        if (!playing) {
+          document.getElementById("speed-check-box").classList.remove("show");
+        }
+        if (name === "TITLE") this.refreshTitleStats();
+        if (name === "SHOP") renderShop();
+        this.syncMuteIcons();
+      },
+      refreshTitleStats() {
+        document.getElementById("title-stats").textContent =
+          "Banked KSh " + SAVE.bank.toLocaleString() + " · Best " + SAVE.bestDistance.toLocaleString() + "m";
+      },
+      syncMuteIcons() {
+        const path = SAVE.muted
+          ? "M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"
+          : "M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14";
+        document.getElementById("ico-hud-sound").firstElementChild.setAttribute("d", path);
+        document.getElementById("ico-title-sound").firstElementChild.setAttribute("d", path);
+        document.getElementById("btn-pause-mute").textContent = SAVE.muted ? "Sound: Off" : "Sound: On";
+      },
+      populateGameOver() {
+        document.getElementById("go-reason").textContent = STATE.gameOverReason;
+        document.getElementById("go-earnings").textContent = "KSh " + STATE.earnings.toLocaleString();
+        document.getElementById("go-distance").textContent = Math.floor(STATE.distance).toLocaleString() + "m";
+        document.getElementById("go-dropped").textContent = String(STATE.droppedCount);
+        document.getElementById("go-combo").textContent = "×" + STATE.bestCombo.toFixed(1);
+        document.getElementById("go-meta").textContent =
+          "Lost " + STATE.lostCount + " · Best " + SAVE.bestDistance.toLocaleString() + "m · Banked KSh " + SAVE.bank.toLocaleString();
+      },
+      syncHUD(force = false) {
+        if (STATE.screen !== "PLAYING" && !force) return;
+
+        // Earnings & combo
+        if (force || STATE.earnings !== hudCache.cash) {
+          hudCache.cash = STATE.earnings;
+          document.getElementById("hud-cash").textContent = "KSh " + STATE.earnings.toLocaleString();
+        }
+        const comboStr = STATE.combo > 1 ? "×" + STATE.combo.toFixed(1) : "";
+        if (force || comboStr !== hudCache.combo) {
+          hudCache.combo = comboStr;
+          const el = document.getElementById("hud-combo");
+          el.textContent = comboStr || "×1.0";
+          el.classList.toggle("active", STATE.combo > 1);
+        }
+
+        // Fuel bar
+        const pct = Math.round((STATE.fuel / STATE.fuelMax) * 100);
+        if (force || pct !== hudCache.fuel) {
+          hudCache.fuel = pct;
+          const fill = document.getElementById("hud-fuel-fill");
+          fill.style.transform = "scaleX(" + Math.max(0, pct / 100).toFixed(3) + ")";
+          fill.classList.toggle("warn", pct <= 45 && pct > 22);
+          fill.classList.toggle("crit", pct <= 22);
+          document.getElementById("hud-fuel-pct").textContent = pct + "%";
+        }
+
+        // Crashes & passenger count
+        if (force || STATE.crashes !== hudCache.crashes) {
+          hudCache.crashes = STATE.crashes;
+          document.getElementById("hud-crash-label").textContent = STATE.crashes + "/" + CONFIG.MAX_CRASHES;
+          for (let i = 0; i < 3; i++) {
+            document.getElementById("pip-" + i).classList.toggle("lost", i < STATE.crashes);
+          }
+        }
+        if (force || STATE.passengers.length !== hudCache.pax) {
+          hudCache.pax = STATE.passengers.length;
+          document.getElementById("hud-pax").textContent = "Pax " + STATE.passengers.length + "/" + CONFIG.MAX_CAPACITY;
+        }
+
+        // Passenger patience strip (updates cleanly whenever passenger IDs change)
+        const strip = document.getElementById("pax-strip");
+        if (STATE.passengers.length === 0) {
+          strip.classList.add("empty");
+          if (strip.dataset.sig) { strip.innerHTML = ""; strip.dataset.sig = ""; }
+        } else {
+          strip.classList.remove("empty");
+          const sig = STATE.passengers.map((p) => p.id).join(",");
+          if (strip.dataset.sig !== sig) {
+            strip.dataset.sig = sig;
+            strip.innerHTML = STATE.passengers.map((p) => {
+              const d = CONFIG.DESTINATIONS[p.dest];
+              return (
+                '<div class="pax-slot">' +
+                  '<div class="pax-badge ' + p.dest + '">' + d.label + '</div>' +
+                  '<div class="pax-pat-track"><div class="pax-pat-fill"></div></div>' +
+                '</div>'
+              );
+            }).join("");
+          }
+          for (let i = 0; i < STATE.passengers.length; i++) {
+            const p = STATE.passengers[i];
+            const ratio = clamp(p.patience / p.maxPatience, 0, 1);
+            const bar = strip.children[i].querySelector(".pax-pat-fill");
+            bar.style.width = Math.round(ratio * 100) + "%";
+            bar.classList.toggle("warn", ratio <= 0.5 && ratio > 0.25);
+            bar.classList.toggle("crit", ratio <= 0.25);
+          }
+        }
+
+        // Event banner
+        const bannerEl = document.getElementById("event-banner");
+        const activeBanner = STATE.bannerTimer > 0 ? STATE.bannerText : "";
+        if (activeBanner !== hudCache.banner) {
+          hudCache.banner = activeBanner;
+          bannerEl.textContent = activeBanner;
+          bannerEl.className = activeBanner ? "show " + STATE.bannerType : "";
+        }
+
+        // Police checkpoint speed helper & pulsing brake cue
+        const policeActive = STATE.event && STATE.event.type === "police" && !STATE.event.resolved;
+        brakeBtn.classList.toggle("alert", Boolean(policeActive));
+        document.getElementById("brake-hint").textContent = policeActive ? "SLOW NOW" : "Hold / ↓";
+        const speedBox = document.getElementById("speed-check-box");
+        speedBox.classList.toggle("show", Boolean(policeActive));
+        if (policeActive) {
+          const ratio = clamp(STATE.speed / STATE.cruiseSpeed, 0, 1);
+          const safe = STATE.speed <= STATE.cruiseSpeed * CONFIG.POLICE_SAFE_RATIO + 18;
+          const fill = document.getElementById("speed-check-fill");
+          fill.style.width = Math.round(ratio * 100) + "%";
+          fill.classList.toggle("safe", safe);
+          document.getElementById("speed-check-label").textContent = safe ? "Safe Speed ✓" : "Hold Brake!";
+        }
+      },
+    };
+
+    function toggleMute() {
+      AUDIO.unlock();
+      SAVE.muted = !SAVE.muted;
+      STORAGE.save(SAVE);
+      UI.syncMuteIcons();
+    }
+
+    // Wire buttons
+    document.getElementById("btn-play").addEventListener("click", startNewRun);
+    document.getElementById("btn-retry").addEventListener("click", startNewRun);
+    document.getElementById("btn-shop-play").addEventListener("click", startNewRun);
+    document.getElementById("btn-pause-restart").addEventListener("click", startNewRun);
+
+    document.getElementById("btn-title-shop").addEventListener("click", () => {
+      AUDIO.unlock();
+      STATE.shopReturnTo = "TITLE";
+      STATE.screen = "SHOP";
+      UI.showScreen("SHOP");
+    });
+    document.getElementById("btn-go-shop").addEventListener("click", () => {
+      AUDIO.unlock();
+      STATE.shopReturnTo = "GAMEOVER";
+      STATE.screen = "SHOP";
+      UI.showScreen("SHOP");
+    });
+    document.getElementById("btn-shop-back").addEventListener("click", () => {
+      STATE.screen = STATE.shopReturnTo;
+      UI.showScreen(STATE.shopReturnTo);
+    });
+
+    document.getElementById("btn-pause").addEventListener("click", () => {
+      if (STATE.screen === "PLAYING") {
+        STATE.screen = "PAUSED";
+        setBraking(false);
+        UI.showScreen("PAUSED");
+      }
+    });
+    document.getElementById("btn-resume").addEventListener("click", () => {
+      if (STATE.screen === "PAUSED") {
+        STATE.screen = "PLAYING";
+        UI.showScreen("PLAYING");
+      }
+    });
+    function returnToTitle() {
+      STATE.screen = "TITLE";
+      STATE.obstacles = [];
+      STATE.stops = [];
+      STATE.passengers = [];
+      STATE.particles = [];
+      STATE.popups = [];
+      STATE.skidMarks = [];
+      STATE.rainDrops = [];
+      STATE.event = null;
+      STATE.rival = null;
+      STATE.braking = false;
+      STATE.shake = 0;
+      setBraking(false);
+      UI.showScreen("TITLE");
+    }
+
+    document.getElementById("btn-pause-title").addEventListener("click", returnToTitle);
+    document.getElementById("btn-go-title").addEventListener("click", returnToTitle);
+
+    document.getElementById("btn-hud-mute").addEventListener("click", toggleMute);
+    document.getElementById("btn-title-mute").addEventListener("click", toggleMute);
+    document.getElementById("btn-pause-mute").addEventListener("click", toggleMute);
+
+    /* =====================================================================
+       13. HELPERS & MAIN 60 FPS LOOP
+       ===================================================================== */
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function randRange(lo, hi) {
+      return lo + Math.random() * (hi - lo);
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      update(dt);
+      render();
+      if (STATE.screen === "PLAYING") UI.syncHUD(false);
+
+      requestAnimationFrame(loop);
+    }
+
+    // Boot
+    resizeCanvas();
+    seedScenery();
+    UI.showScreen("TITLE");
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
